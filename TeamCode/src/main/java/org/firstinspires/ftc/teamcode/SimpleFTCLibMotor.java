@@ -6,10 +6,9 @@ import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.util.RobotLog;
 
-import edu.nobles.robotics.motor.SlideMotor;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 @TeleOp
 public class SimpleFTCLibMotor extends LinearOpMode {
@@ -63,6 +62,11 @@ public class SimpleFTCLibMotor extends LinearOpMode {
                     slideMotor.setTargetPosition(10000);
                     RobotLog.i("Target position:  " + 10000);
             }
+
+            double currentCurrent = slideMotor.motorEx.getCurrent(CurrentUnit.AMPS);
+
+
+            RobotLog.i("Current:  " + currentCurrent);
 
         }
     }

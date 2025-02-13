@@ -5,6 +5,8 @@ import androidx.annotation.NonNull;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.arcrobotics.ftclib.hardware.motors.MotorGroup;
 
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +25,11 @@ public class MotorGroupEx extends MotorGroup {
         super(leader, followers);
         motorList.add(leader);
         motorList.addAll(List.of(followers));
+    }
+
+    //Only returns leader current
+    public double getCurrent(CurrentUnit unit){
+        return motorList.get(0).motorEx.getCurrent(unit);
     }
 
     public int getCurrentPosition() {

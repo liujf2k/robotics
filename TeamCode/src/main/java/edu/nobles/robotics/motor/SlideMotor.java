@@ -8,9 +8,11 @@ import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 import org.firstinspires.ftc.teamcode.ANewActionTeleOpMode;
 
 import edu.nobles.robotics.ActionEx;
+import edu.nobles.robotics.parameters.ParameterManager;
 
 
 @Config
@@ -21,13 +23,16 @@ public class SlideMotor {
     public static double kV = 0; //velocity
     public static double kA = 0; //acceleration
 
+    public double stallCurrent;
+
     private final String deviceName;
     private final Telemetry telemetry;
     public MotorGroupEx slideMotor;
 
-    public SlideMotor(MotorGroupEx inSlideMotorGroup, Telemetry telemetry, String deviceName) {
+    public SlideMotor(MotorGroupEx inSlideMotorGroup, Telemetry telemetry, String deviceName, double stallCurrent) {
         slideMotor = inSlideMotorGroup;
         this.deviceName = deviceName;
+        this.stallCurrent = stallCurrent; // SET TO -1 TO DISABLE
 
         this.telemetry = telemetry;
         slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
@@ -69,6 +74,8 @@ public class SlideMotor {
         double lastPowerSet = 0;
         boolean inited = false;
 
+        int stallCount = 0;
+
         public PosMoveSlideAction(int targetPosition, double maxPower) {
             this.targetPosition = targetPosition;
             this.maxPower = maxPower;
@@ -106,6 +113,11 @@ public class SlideMotor {
             slideMotor.set(maxPower);
             double actualPower = slideMotor.get();
             telemetry.addData(deviceName + " Power:", actualPower);
+
+            if (stallCurrent>0 && slideMotor.getCurrent(CurrentUnit.AMPS)> stallCurrent){
+                stallCount++;
+                RobotLog.i("stallCount: " + deviceName);
+            }
 
             // RobotLog.i(deviceName + " Power: " + actualPower + " maxPower:"+maxPower);
 

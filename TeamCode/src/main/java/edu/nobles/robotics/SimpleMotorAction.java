@@ -47,7 +47,7 @@ public class SimpleMotorAction extends LinearOpMode {
 
         MotorEx simpleMotor = new MotorEx(hardwareMap, motorName);
         motorGroupSolo = new MotorGroupEx(simpleMotor);
-        SlideMotor motorSlide0 = new SlideMotor(motorGroupSolo, telemetry, "simpleMotor");
+        SlideMotor motorSlide0 = new SlideMotor(motorGroupSolo, telemetry, "simpleMotor", -1);
         motorSlide0.setManualMode();
         // motorGroupSolo.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
 
