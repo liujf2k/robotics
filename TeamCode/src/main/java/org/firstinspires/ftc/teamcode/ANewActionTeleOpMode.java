@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
+import static edu.nobles.robotics.parameters.DeviceNameList.horizontalSlide;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1FlipName;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
@@ -20,12 +21,14 @@ import com.arcrobotics.ftclib.hardware.motors.CRServo;
 import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.qualcomm.hardware.lynx.LynxModule;
+import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
+import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,11 +38,21 @@ import edu.nobles.robotics.ActionEx;
 import edu.nobles.robotics.motor.HorizontalExtender;
 import edu.nobles.robotics.motor.MotorGroupEx;
 import edu.nobles.robotics.motor.SlideMotor;
+import edu.nobles.robotics.parameters.ParameterManager;
 import edu.nobles.robotics.servo.ServoDevice;
 
-@TeleOp
 @Config
+@TeleOp(name = "ANewActionTeleOpMode", group = "TeleOp")
+
 public class ANewActionTeleOpMode extends LinearOpMode {
+    public boolean manual = true;
+
+    //DEBUGS
+    public static boolean slideDebug = true;
+
+    public static double upPowerFactor = 0.6;
+    public static double downPowerFactor = 1;
+
     public static double move_XThrottle = 0.8;
     public static double move_YThrottle = 0.8;
     public static double move_RotateThrottle = 0.05;
@@ -50,20 +63,22 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static long intake1Flip_m_cycleTime = 100;
     public static double intake1Flip_m_rotateInSec = 60;
 
-    public static double claw1_openDegree = 121;
-    public static double claw1_closeDegree = 88;
+    public static double claw1_openDegree = 0;
+    public static double claw1_closeDegree = 30;
     public static double claw2_openDegree = 116;
     public static double claw2_closeDegree = 142;
 
     public static double intake1Spin_power = 0.5;
 
+
+    public static int vertDown_max = 20000;
+    public static float vertDown_maxPower = 1f;
+
     public static int vertUp_max = 20000;
-    public static float vertUp_maxPower = 0.6f;
+    public static float vertUp_maxPower = vertDown_maxPower*((float)upPowerFactor);
     public static int vertUp_targetUp = 5000;
     public static int vertUp_targetDown = 500;
 
-    public static int vertDown_max = 20000;
-    public static double vertDown_maxPower = vertUp_maxPower;
 
     public static int vertDown_targetUp = -5000;
     public static int vertDown_targetDown = -500;
@@ -87,9 +102,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static double intakeSlide_retractFactor = 1.2;
 
     public static double intakeSlide_joystickMaxPower = 0.5;
-
-    public static double upPowerFactor = 0;
-    public static double downPowerFactor = 1;
 
     private List<Action> runningActions = new ArrayList<>();
 
@@ -135,6 +147,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 intake1Flip_m_cycleTime,
                 intake1Flip_m_rotateInSec));
 
+        /*
         addActionEx(horizontalExtender.runWithJoystick(
                 () -> {
                     if (gamepad1.left_trigger > 0.1) return gamepad1.left_trigger;
@@ -144,6 +157,9 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                     return 0f;
                 },
                 intakeSlide_joystickMaxPower));
+
+         */
+
 
         waitForStart();
 
@@ -254,8 +270,15 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             //DON'T INVERT MOTORS AFTER HERE
             MotorGroupEx vertSlideUpGroup = new MotorGroupEx(vertSlideLeftUp);
 
-            vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp");
-            vertSlideUp.setManualMode();
+            if(manual){
+                vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", -1);
+                vertSlideUp.setManualMode();
+            }
+            else{
+                vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", ParameterManager.vertSlideUpStallCurrent);
+                vertSlideUp.setActionMode();
+            }
+
         } catch (Exception e) {
             RobotLog.e("VertSlideUp are not available");
         }
@@ -267,27 +290,40 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             //DON'T INVERT MOTORS AFTER HERE
             MotorGroupEx vertSlideDownGroup = new MotorGroupEx(vertSlideRightDown);
 
-            vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown");
-            vertSlideDown.setManualMode();
+            if(manual){
+                vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", -1);
+                vertSlideDown.setManualMode();
+            }
+            else{
+                vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", ParameterManager.vertSlideDownStallCurrent);
+                vertSlideDown.setActionMode();
+            }
         } catch (Exception e) {
             RobotLog.e("VertSlideDown are not available");
         }
 
-        try {
-            MotorEx horizontalExtenderMotor = new MotorEx(hardwareMap, vertSlideDownName, Motor.GoBILDA.RPM_312);
-            horizontalExtenderMotor.stopAndResetEncoder();
+        /*
+        if(manual){
+            try {
+                MotorEx horizontalExtenderMotor = new MotorEx(hardwareMap, horizontalSlide, Motor.GoBILDA.RPM_312);
+                horizontalExtenderMotor.stopAndResetEncoder();
 
-            //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx horizontalExtenderGroup = new MotorGroupEx(horizontalExtenderMotor);
+                //DON'T INVERT MOTORS AFTER HERE
+                MotorGroupEx horizontalExtenderGroup = new MotorGroupEx(horizontalExtenderMotor);
 
-            horizontalExtender = new HorizontalExtender(horizontalExtenderGroup, telemetry, "horizontalExtender");
-        } catch (Exception e) {
-            RobotLog.e("horizontalExtender are not available");
+                horizontalExtender = new HorizontalExtender(horizontalExtenderGroup, telemetry, "horizontalExtender");
+            } catch (Exception e) {
+                RobotLog.e("horizontalExtender are not available");
+            }
         }
+        */
+
 
         //GAMEPADS
-        gamepadEx1 = new GamepadEx(gamepad1);
-        gamepadEx2 = new GamepadEx(gamepad2);
+        if(manual){
+            gamepadEx1 = new GamepadEx(gamepad1);
+            gamepadEx2 = new GamepadEx(gamepad2);
+        }
 
         if (!mecanumDrive.available) {
             unavailableHardwares.add("MecanumDrive");
@@ -302,14 +338,14 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             unavailableHardwares.add("intake1SpinServo");
         }
 
-        if (!horizontalExtender.available) unavailableHardwares.add("horizontalExtender");
+        //if (!horizontalExtender.available) unavailableHardwares.add("horizontalExtender");
 
         unavailableHardwares.addAll(servoList.stream().filter(servo -> !servo.available).map(ServoDevice::getDeviceName).collect(Collectors.toList()));
     }
 
     private void vertSlideControl(float power, boolean move) {
         //move true means normal movement
-        //move false means tensioning (may not be needed in robot v2), but implementation carreid over from comp1
+        //move false means tensioning (may not be needed in robot v2), but implementation carried over from comp1
 
         if (vertSlideUp == null || vertSlideDown == null) return;
 
@@ -388,9 +424,17 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         if (vertSlideUp != null) {
             telemetry.addData("vertSlideUp position", vertSlideUp.slideMotor.getCurrentPosition());
+            if (slideDebug){
+                double vertSlideUpCurrent = vertSlideUp.slideMotor.getCurrent(CurrentUnit.AMPS);
+                telemetry.addData("vertSlideUpCurrent", vertSlideUpCurrent);
+            }
         }
         if (vertSlideDown != null) {
             telemetry.addData("vertSlideDown position", vertSlideDown.slideMotor.getCurrentPosition());
+            if (slideDebug){
+                double vertSlideDownCurrent = vertSlideDown.slideMotor.getCurrent(CurrentUnit.AMPS);
+                telemetry.addData("vertSlideDownCurrent", vertSlideDownCurrent);
+            }
         }
 
         if (intake1SpinServo != null) {
@@ -399,6 +443,10 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         if (clawServo.available) {
             telemetry.addData("clawServo1", clawServo.getAngle());
+        }
+
+        if (slideDebug){
+
         }
 
         telemetry.update();
