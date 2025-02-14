@@ -46,29 +46,30 @@ import edu.nobles.robotics.servo.ServoDevice;
 
 public class ANewActionTeleOpMode extends LinearOpMode {
     public boolean manual = true;
+    public boolean slideTest = false;
 
     //DEBUGS
     public static boolean slideDebug = true;
 
-    public static double upPowerFactor = 0.6;
+    public static double upPowerFactor = 1;
     public static double downPowerFactor = 1;
 
     public static double move_XThrottle = 0.8;
     public static double move_YThrottle = 0.8;
     public static double move_RotateThrottle = 0.05;
 
-    public static double intake1Flip_initDegree = 80;
-    public static double intake1Flip_flatDegree = 220;
+    public static double intake1Flip_initDegree = 0;
+    public static double intake1Flip_flatDegree = 355;
 
     public static long intake1Flip_m_cycleTime = 100;
     public static double intake1Flip_m_rotateInSec = 60;
 
     public static double claw1_openDegree = 0;
     public static double claw1_closeDegree = 30;
-    public static double claw2_openDegree = 116;
-    public static double claw2_closeDegree = 142;
+    //public static double claw2_openDegree = 116;
+    //public static double claw2_closeDegree = 142;
 
-    public static double intake1Spin_power = 0.5;
+    public static double intake1Spin_power = 0.8;
 
 
     public static int vertDown_max = 20000;
@@ -187,12 +188,24 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 }
             }
 
-//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK) && intake1FlipServo.available) {
-//                RobotLog.i("Add flip0 action");
-//                double toDegree = flipFlat ? intake1Flip_initDegree : intake1Flip_flatDegree;
-//                addActionEx(intake1FlipServo.rotateCustom(toDegree, ServoActionTeleOpMode.intake1Flip_oneStepTime, ServoActionTeleOpMode.intake1Flip_oneStepRotation));
-//                flipFlat = !flipFlat;
-//            }
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y)) {
+                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos, ANewActionTeleOpMode.vertUp_maxPower));
+            }
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
+                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos, ANewActionTeleOpMode.vertUp_maxPower));
+            }
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
+                vertSlideUp.setManualMode();
+                vertSlideDown.setManualMode();
+            }
+            else if(gamepadEx2.wasJustPressed(GamepadKeys.Button.START)){
+                vertSlideUp.setActionMode();
+                vertSlideDown.setActionMode();
+
+            }
+
 
             if(Math.abs(gamepad2.left_stick_y)>ignoreCutoff){
                 vertSlideControl(-gamepad2.left_stick_y, true); //normal movement (overrides manual tensioning)
@@ -217,12 +230,13 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
  */
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.X)) {
                 if (clawServo.available)
                     clawServo.servo.turnToAngle(claw1_openDegree, AngleUnit.DEGREES);
             }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y)) {
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.B)) {
                 if (clawServo.available)
                     clawServo.servo.turnToAngle(claw1_closeDegree, AngleUnit.DEGREES);
             }
@@ -252,7 +266,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         intake1FlipServo.setPracticalAngles(intake1Flip_initDegree, intake1Flip_flatDegree);
         servoList.add(intake1FlipServo);
 
-        clawServo = new ServoDevice(clawName, hardwareMap, telemetry, 255);
+        clawServo = new ServoDevice(clawName, hardwareMap, telemetry, 355);
         servoList.add(clawServo);
 
         try {
@@ -270,7 +284,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             //DON'T INVERT MOTORS AFTER HERE
             MotorGroupEx vertSlideUpGroup = new MotorGroupEx(vertSlideLeftUp);
 
-            if(manual){
+            if(manual&&!slideTest){
                 vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", -1);
                 vertSlideUp.setManualMode();
             }
@@ -290,7 +304,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             //DON'T INVERT MOTORS AFTER HERE
             MotorGroupEx vertSlideDownGroup = new MotorGroupEx(vertSlideRightDown);
 
-            if(manual){
+            if(manual&&!slideTest){
                 vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", -1);
                 vertSlideDown.setManualMode();
             }
@@ -369,7 +383,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
                 //For both motors at a time
                 vertSlideUp.slideMotor.set(upPowerFactor * power);
-                vertSlideDown.slideMotor.set(downPowerFactor * power);
+                //vertSlideDown.slideMotor.set(downPowerFactor * power);
 
                 /*
                 //If only need 1 motor at a time
@@ -386,14 +400,14 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         }
         else{
             //teleop manual tensioning (when move == false)
-            vertSlideDown.slideMotor.set(power);
+            //vertSlideDown.slideMotor.set(power);
             trueMoving = true;
             vertSlideUp.slideMotor.set(0);
             vertSlideAlreadyStopped = true;
         }
 
         if (!trueMoving) {
-            //No-movement brake
+            //No-movement braked
             if (!vertSlideAlreadyStopped) {
                 vertSlideUp.slideMotor.set(0);
                 vertSlideDown.slideMotor.set(0);
