@@ -126,7 +126,7 @@ public class FinalAuto extends LinearOpMode {
                         clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree),
                         new SleepAction(1.0),
                         new ParallelAction(
-                                vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos, ANewActionTeleOpMode.vertUp_maxPower)
+                                vertSlideUp.moveSlide(ParameterManager.wallUpPos, ANewActionTeleOpMode.vertUp_maxPower)
                                 //vertSlideDown.moveSlide(ParameterManager.highChamberExtendDownPos, ANewActionTeleOpMode.vertDown_maxPower)
                         ),
                         push
