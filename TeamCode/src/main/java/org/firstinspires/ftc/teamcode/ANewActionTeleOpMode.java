@@ -86,12 +86,12 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     public static double DownConstantPower = -0.00;
 
-    public static double ignoreCutoff = 0.02;
+    public static double ignoreCutoff = 0.05;
 
 
     //Vertical Slider's Position Controller
     public static double vertSlide_kP = 0.005;
-    public static double vertSlide_positionTolerance = 15;   // allowed maximum error
+    public static double vertSlide_positionTolerance = 50;   // allowed maximum error
 
     /**
      * factor of retracter power / extender power when extending
@@ -169,6 +169,17 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             gamepadEx1.readButtons();
             gamepadEx2.readButtons();
 
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
+                vertSlideUp.setManualMode();
+                vertSlideDown.setManualMode();
+                RobotLog.i("Manual mode set");
+
+            }
+            else if(gamepadEx2.wasJustPressed(GamepadKeys.Button.START)){
+                vertSlideUp.setActionMode();
+                vertSlideDown.setActionMode();
+            }
+
             // updated based on gamepads
             if (mecanumDrive.available) {
                 mecanumDrive.setDrivePowers(new PoseVelocity2d(
@@ -196,23 +207,23 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos, ANewActionTeleOpMode.vertUp_maxPower));
             }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
-                vertSlideUp.setManualMode();
-                vertSlideDown.setManualMode();
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)) {
+                vertSlideDown.zeroPowerWithBrake();
             }
-            else if(gamepadEx2.wasJustPressed(GamepadKeys.Button.START)){
-                vertSlideUp.setActionMode();
-                vertSlideDown.setActionMode();
-
+            else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
+                vertSlideDown.zeroPowerWithFloat();
             }
-
 
             if(Math.abs(gamepad2.left_stick_y)>ignoreCutoff){
                 vertSlideControl(-gamepad2.left_stick_y, true); //normal movement (overrides manual tensioning)
             }
-            else{
-                vertSlideControl(-gamepad2.right_stick_y, false); //manual tensioning
+            else if(Math.abs(gamepad2.right_stick_y)>ignoreCutoff){
+                climb(gamepad2.right_stick_y); //normal movement (overrides manual tensioning)
             }
+            else{
+                vertSlideControl(0, false); //manual tensioning
+}
+
 /*
             //DO NOT UNCOMMENT (Y already used below)
             if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y) && vertSlideUp != null && vertSlideDown != null) {
@@ -307,10 +318,12 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             if(manual&&!slideTest){
                 vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", -1);
                 vertSlideDown.setManualMode();
+                vertSlideDown.zeroPowerWithFloat();
             }
             else{
                 vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", ParameterManager.vertSlideDownStallCurrent);
                 vertSlideDown.setActionMode();
+                vertSlideDown.zeroPowerWithFloat();
             }
         } catch (Exception e) {
             RobotLog.e("VertSlideDown are not available");
@@ -369,6 +382,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         if(move){
             if (Math.abs(power) < ignoreCutoff) {
+                vertSlideUp.slideMotor.set(0);
                 // Maintain tension
                 //vertSlideDown.slideMotor.set(DownConstantPower);
                 //telemetry.addData("Constant power: ",DownConstantPower);
@@ -415,6 +429,22 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             }
         } else {
             vertSlideAlreadyStopped = false;
+        }
+    }
+
+    private void climb(float power) {
+
+        if (vertSlideDown == null) return;
+
+        power = Range.clip(power, -vertDown_maxPower, vertDown_maxPower);
+
+        if (Math.abs(power) < ignoreCutoff) {
+            vertSlideDown.slideMotor.set(0);
+        }
+        else{
+            int position = vertSlideDown.slideMotor.getCurrentPosition();
+
+            vertSlideDown.slideMotor.set(downPowerFactor * power);
         }
     }
 
