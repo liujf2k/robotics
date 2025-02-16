@@ -62,6 +62,11 @@ public class SlideMotor {
         slideMotor.set(0);
     }
 
+    public void zeroPowerWithBrake() {
+        slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        slideMotor.set(0);
+    }
+
     public String getDeviceName() {
         return deviceName;
     }
