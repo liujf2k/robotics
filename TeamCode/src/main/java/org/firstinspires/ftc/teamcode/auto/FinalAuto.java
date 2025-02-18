@@ -3,7 +3,6 @@ package org.firstinspires.ftc.teamcode.auto;
 import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.intake1Flip_flatDegree;
 import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.intake1Flip_initDegree;
 import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
-import static edu.nobles.robotics.parameters.DeviceNameList.horizontalSlide;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1FlipName;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
@@ -18,7 +17,6 @@ import com.acmerobotics.roadrunner.SleepAction;
 import com.acmerobotics.roadrunner.TrajectoryActionBuilder;
 import com.acmerobotics.roadrunner.Vector2d;
 import com.acmerobotics.roadrunner.ftc.Actions;
-import com.arcrobotics.ftclib.gamepad.GamepadEx;
 import com.arcrobotics.ftclib.hardware.motors.CRServo;
 import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
@@ -33,9 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import edu.nobles.robotics.motor.HorizontalExtender;
-import edu.nobles.robotics.motor.MotorGroupEx;
-import edu.nobles.robotics.motor.SlideMotor;
+import edu.nobles.robotics.motor.SlideActionMotor;
 import edu.nobles.robotics.parameters.ParameterManager;
 import edu.nobles.robotics.servo.ServoDevice;
 
@@ -59,11 +55,11 @@ public class FinalAuto extends LinearOpMode {
     private ServoDevice intake1FlipServo;
     private ServoDevice clawServo;
     private CRServo intake1SpinServo;
-    private SlideMotor vertSlideUp;
-    private SlideMotor vertSlideDown;
+    private SlideActionMotor vertSlideUp;
+    private SlideActionMotor vertSlideDown;
     private boolean vertSlideAlreadyStopped;
 
-    private SlideMotor horizontalExtender;
+    private SlideActionMotor horizontalExtender;
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
@@ -112,13 +108,13 @@ public class FinalAuto extends LinearOpMode {
                 new SequentialAction(
                         new ParallelAction(
                                 moveInitial,
-                                vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos, ANewActionTeleOpMode.vertUp_maxPower)
+                                vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos)
                                 //vertSlideDown.moveSlide(ParameterManager.highChamberExtendDownPos, ANewActionTeleOpMode.vertDown_maxPower)
                         ),
                         moveToSub,
                         new SleepAction(1.0),
                         new ParallelAction(
-                                vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos, ANewActionTeleOpMode.vertUp_maxPower)
+                                vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos)
                                 //vertSlideDown.moveSlide(ParameterManager.highChamberRetractDownPos, ANewActionTeleOpMode.vertDown_maxPower)
                         ),
 
@@ -126,7 +122,7 @@ public class FinalAuto extends LinearOpMode {
                         clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree),
                         new SleepAction(1.0),
                         new ParallelAction(
-                                vertSlideUp.moveSlide(ParameterManager.wallUpPos, ANewActionTeleOpMode.vertUp_maxPower)
+                                vertSlideUp.moveSlide(ParameterManager.wallUpPos)
                                 //vertSlideDown.moveSlide(ParameterManager.highChamberExtendDownPos, ANewActionTeleOpMode.vertDown_maxPower)
                         ),
                         push
@@ -159,14 +155,13 @@ public class FinalAuto extends LinearOpMode {
             //vertSlideLeftUp.setInverted(true);
 
             //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx vertSlideUpGroup = new MotorGroupEx(vertSlideLeftUp);
 
             if(manual){
-                vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", -1);
+                vertSlideUp = new SlideActionMotor(vertSlideLeftUp, telemetry, "vertSlideUp", -1);
                 vertSlideUp.setManualMode();
             }
             else{
-                vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", ParameterManager.vertSlideUpStallCurrent);
+                vertSlideUp = new SlideActionMotor(vertSlideLeftUp, telemetry, "vertSlideUp", ParameterManager.vertSlideUpStallCurrent);
                 vertSlideUp.setActionMode();
             }
 
@@ -179,14 +174,13 @@ public class FinalAuto extends LinearOpMode {
             vertSlideRightDown.stopAndResetEncoder();
 
             //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx vertSlideDownGroup = new MotorGroupEx(vertSlideRightDown);
 
             if(manual){
-                vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", -1);
+                vertSlideDown = new SlideActionMotor(vertSlideRightDown, telemetry, "vertSlideDown", -1);
                 vertSlideDown.setManualMode();
             }
             else{
-                vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", ParameterManager.vertSlideDownStallCurrent);
+                vertSlideDown = new SlideActionMotor(vertSlideRightDown, telemetry, "vertSlideDown", ParameterManager.vertSlideDownStallCurrent);
                 vertSlideDown.setActionMode();
             }
         } catch (Exception e) {

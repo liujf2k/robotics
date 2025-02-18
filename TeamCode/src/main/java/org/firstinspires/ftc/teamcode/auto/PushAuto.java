@@ -27,8 +27,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-import edu.nobles.robotics.motor.MotorGroupEx;
-import edu.nobles.robotics.motor.SlideMotor;
+import edu.nobles.robotics.motor.SlideActionMotor;
 import edu.nobles.robotics.servo.ServoDevice;
 
 
@@ -49,11 +48,11 @@ public class PushAuto extends LinearOpMode {
     private ServoDevice intake1FlipServo;
     private ServoDevice clawServo;
     private CRServo intake1SpinServo;
-    private SlideMotor vertSlideUp;
-    private SlideMotor vertSlideDown;
+    private SlideActionMotor vertSlideUp;
+    private SlideActionMotor vertSlideDown;
     private boolean vertSlideAlreadyStopped;
 
-    private SlideMotor horizontalExtender;
+    private SlideActionMotor horizontalExtender;
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
@@ -114,9 +113,8 @@ public class PushAuto extends LinearOpMode {
             //vertSlideLeftUp.setInverted(true);
 
             //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx vertSlideUpGroup = new MotorGroupEx(vertSlideLeftUp);
 
-            vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", -1);
+            vertSlideUp = new SlideActionMotor(vertSlideLeftUp, telemetry, "vertSlideUp", -1);
             vertSlideUp.setActionMode();
         } catch (Exception e) {
             RobotLog.e("VertSlideUp are not available");
@@ -127,9 +125,8 @@ public class PushAuto extends LinearOpMode {
             vertSlideRightDown.stopAndResetEncoder();
 
             //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx vertSlideDownGroup = new MotorGroupEx(vertSlideRightDown);
 
-            vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", -1);
+            vertSlideDown = new SlideActionMotor(vertSlideRightDown, telemetry, "vertSlideDown", -1);
             vertSlideDown.setActionMode();
         } catch (Exception e) {
             RobotLog.e("VertSlideDown are not available");
@@ -140,9 +137,8 @@ public class PushAuto extends LinearOpMode {
             horizontalExtenderMotor.stopAndResetEncoder();
 
             //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx horizontalExtenderGroup = new MotorGroupEx(horizontalExtenderMotor);
 
-            horizontalExtender = new SlideMotor(horizontalExtenderGroup, telemetry, "horizontalExtender", -1);
+            horizontalExtender = new SlideActionMotor(horizontalExtenderMotor, telemetry, "horizontalExtender", -1);
         } catch (Exception e) {
             RobotLog.e("horizontalExtender are not available");
         }
@@ -166,11 +162,11 @@ public class PushAuto extends LinearOpMode {
     }
 
     private void vertSlideMove(int target, float power) {
-        vertSlideUp.moveSlide(target, power);
-        vertSlideDown.moveSlide(target, power);
+        vertSlideUp.moveSlide(target);
+        vertSlideDown.moveSlide(target);
     }
     private void horizontalSlideMove(int target, float power) {
-        horizontalExtender.moveSlide(target, power);
+        horizontalExtender.moveSlide(target);
     }
 
 }

@@ -22,11 +22,9 @@ import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.qualcomm.hardware.lynx.LynxModule;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
-import com.qualcomm.robotcore.util.Range;
 import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
-import org.firstinspires.ftc.robotcore.external.navigation.CurrentUnit;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,10 +32,7 @@ import java.util.stream.Collectors;
 
 import edu.nobles.robotics.ActionEx;
 import edu.nobles.robotics.motor.HorizontalExtender;
-import edu.nobles.robotics.motor.MotorGroupEx;
 import edu.nobles.robotics.motor.SlideManualMotor;
-import edu.nobles.robotics.motor.SlideMotor;
-import edu.nobles.robotics.parameters.ParameterManager;
 import edu.nobles.robotics.servo.ServoDevice;
 
 @Config
@@ -89,8 +84,10 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
 
     //Vertical Slider's Position Controller
-    public static double vertSlide_kP = 0.005;
-    public static double vertSlide_positionTolerance = 50;   // allowed maximum error
+    public static double vertSlide_kP = 0.002;
+    public static double vertSlide_positionTolerance = 10;   // allowed maximum error
+    public static double vertSlide_minPower = 0.2;
+    public static double vertSlide_maxPower = 1.0;
 
     /**
      * factor of retracter power / extender power when extending
