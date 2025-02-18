@@ -1,7 +1,6 @@
 package org.firstinspires.ftc.teamcode;
 
 import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
-import static edu.nobles.robotics.parameters.DeviceNameList.horizontalSlide;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1FlipName;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
@@ -21,7 +20,6 @@ import com.arcrobotics.ftclib.hardware.motors.CRServo;
 import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.qualcomm.hardware.lynx.LynxModule;
-import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
@@ -37,6 +35,7 @@ import java.util.stream.Collectors;
 import edu.nobles.robotics.ActionEx;
 import edu.nobles.robotics.motor.HorizontalExtender;
 import edu.nobles.robotics.motor.MotorGroupEx;
+import edu.nobles.robotics.motor.SlideManualMotor;
 import edu.nobles.robotics.motor.SlideMotor;
 import edu.nobles.robotics.parameters.ParameterManager;
 import edu.nobles.robotics.servo.ServoDevice;
@@ -50,9 +49,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     //DEBUGS
     public static boolean slideDebug = true;
-
-    public static double upPowerFactor = 1;
-    public static double downPowerFactor = 1;
 
     public static double move_XThrottle = 0.8;
     public static double move_YThrottle = 0.8;
@@ -73,10 +69,13 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
 
     public static int vertDown_max = 20000;
-    public static float vertDown_maxPower = 1f;
-
     public static int vertUp_max = 20000;
-    public static float vertUp_maxPower = vertDown_maxPower*((float)upPowerFactor);
+
+    public static float vertUp_maxPower = 1f;
+    public static float vertDown_maxPower = 1f;
+    public static double vertUp_PowerFactor = -1;
+    public static double vertDown_PowerFactor = -1;
+
     public static int vertUp_targetUp = 5000;
     public static int vertUp_targetDown = 500;
 
@@ -112,8 +111,14 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     private ServoDevice intake1FlipServo;
     private ServoDevice clawServo;
     private CRServo intake1SpinServo;
-    private SlideMotor vertSlideUp;
-    private SlideMotor vertSlideDown;
+//    private SlideMotor vertSlideUp;
+//    private SlideMotor vertSlideDown;
+
+    MotorEx vertSlideUp;
+    MotorEx vertSlideDown;
+
+    private SlideManualMotor slideManualMotor;
+
     private boolean vertSlideAlreadyStopped;
 
     private HorizontalExtender horizontalExtender;
@@ -148,6 +153,10 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 intake1Flip_m_cycleTime,
                 intake1Flip_m_rotateInSec));
 
+        addActionEx(slideManualMotor.runWithJoystick(
+                () -> -gamepad2.left_stick_y,
+                () -> gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)));
+
         /*
         addActionEx(horizontalExtender.runWithJoystick(
                 () -> {
@@ -169,16 +178,16 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             gamepadEx1.readButtons();
             gamepadEx2.readButtons();
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
-                vertSlideUp.setManualMode();
-                vertSlideDown.setManualMode();
-                RobotLog.i("Manual mode set");
-
-            }
-            else if(gamepadEx2.wasJustPressed(GamepadKeys.Button.START)){
-                vertSlideUp.setActionMode();
-                vertSlideDown.setActionMode();
-            }
+//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
+//                vertSlideUp.setManualMode();
+//                vertSlideDown.setManualMode();
+//                RobotLog.i("Manual mode set");
+//
+//            }
+//            else if(gamepadEx2.wasJustPressed(GamepadKeys.Button.START)){
+//                vertSlideUp.setActionMode();
+//                vertSlideDown.setActionMode();
+//            }
 
             // updated based on gamepads
             if (mecanumDrive.available) {
@@ -199,30 +208,20 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 }
             }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y)) {
-                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos, ANewActionTeleOpMode.vertUp_maxPower));
-            }
+//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y)) {
+//                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos, ANewActionTeleOpMode.vertUp_maxPower));
+//            }
+//
+//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
+//                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos, ANewActionTeleOpMode.vertUp_maxPower));
+//            }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
-                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos, ANewActionTeleOpMode.vertUp_maxPower));
-            }
-
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)) {
-                vertSlideDown.zeroPowerWithBrake();
-            }
-            else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
-                vertSlideDown.zeroPowerWithFloat();
-            }
-
-            if(Math.abs(gamepad2.left_stick_y)>ignoreCutoff){
-                vertSlideControl(-gamepad2.left_stick_y, true); //normal movement (overrides manual tensioning)
-            }
-            else if(Math.abs(gamepad2.right_stick_y)>ignoreCutoff){
-                climb(gamepad2.right_stick_y); //normal movement (overrides manual tensioning)
-            }
-            else{
-                vertSlideControl(0, false); //manual tensioning
-}
+//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)) {
+//                vertSlideDown.zeroPowerWithBrake();
+//            }
+//            else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
+//                vertSlideDown.zeroPowerWithFloat();
+//            }
 
 /*
             //DO NOT UNCOMMENT (Y already used below)
@@ -288,46 +287,18 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         }
 
         try {
-            MotorEx vertSlideLeftUp = new MotorEx(hardwareMap, vertSlideUpName, Motor.GoBILDA.RPM_435);
-            vertSlideLeftUp.stopAndResetEncoder();
-            //vertSlideLeftUp.setInverted(true);
-
-            //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx vertSlideUpGroup = new MotorGroupEx(vertSlideLeftUp);
-
-            if(manual&&!slideTest){
-                vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", -1);
-                vertSlideUp.setManualMode();
-            }
-            else{
-                vertSlideUp = new SlideMotor(vertSlideUpGroup, telemetry, "vertSlideUp", ParameterManager.vertSlideUpStallCurrent);
-                vertSlideUp.setActionMode();
-            }
-
+            vertSlideUp = new MotorEx(hardwareMap, vertSlideUpName, Motor.GoBILDA.RPM_435);
         } catch (Exception e) {
             RobotLog.e("VertSlideUp are not available");
         }
 
         try {
-            MotorEx vertSlideRightDown = new MotorEx(hardwareMap, vertSlideDownName, Motor.GoBILDA.RPM_312);
-            vertSlideRightDown.stopAndResetEncoder();
-
-            //DON'T INVERT MOTORS AFTER HERE
-            MotorGroupEx vertSlideDownGroup = new MotorGroupEx(vertSlideRightDown);
-
-            if(manual&&!slideTest){
-                vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", -1);
-                vertSlideDown.setManualMode();
-                vertSlideDown.zeroPowerWithFloat();
-            }
-            else{
-                vertSlideDown = new SlideMotor(vertSlideDownGroup, telemetry, "vertSlideDown", ParameterManager.vertSlideDownStallCurrent);
-                vertSlideDown.setActionMode();
-                vertSlideDown.zeroPowerWithFloat();
-            }
+            vertSlideDown = new MotorEx(hardwareMap, vertSlideDownName, Motor.GoBILDA.RPM_312);
         } catch (Exception e) {
             RobotLog.e("VertSlideDown are not available");
         }
+
+        slideManualMotor = new SlideManualMotor(vertSlideUp, vertSlideDown, telemetry);
 
         /*
         if(manual){
@@ -347,7 +318,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
 
         //GAMEPADS
-        if(manual){
+        if (manual) {
             gamepadEx1 = new GamepadEx(gamepad1);
             gamepadEx2 = new GamepadEx(gamepad2);
         }
@@ -355,10 +326,10 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         if (!mecanumDrive.available) {
             unavailableHardwares.add("MecanumDrive");
         }
-        if (vertSlideUp == null) {
+        if (this.vertSlideUp == null) {
             unavailableHardwares.add("vertSlideUp");
         }
-        if (vertSlideDown == null) {
+        if (this.vertSlideDown == null) {
             unavailableHardwares.add("vertSlideDown");
         }
         if (intake1SpinServo == null) {
@@ -368,84 +339,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         //if (!horizontalExtender.available) unavailableHardwares.add("horizontalExtender");
 
         unavailableHardwares.addAll(servoList.stream().filter(servo -> !servo.available).map(ServoDevice::getDeviceName).collect(Collectors.toList()));
-    }
-
-    private void vertSlideControl(float power, boolean move) {
-        //move true means normal movement
-        //move false means tensioning (may not be needed in robot v2), but implementation carried over from comp1
-
-        if (vertSlideUp == null || vertSlideDown == null) return;
-
-        boolean trueMoving = false;
-
-        power = Range.clip(power, -vertUp_maxPower, vertUp_maxPower);
-
-        if(move){
-            if (Math.abs(power) < ignoreCutoff) {
-                vertSlideUp.slideMotor.set(0);
-                // Maintain tension
-                //vertSlideDown.slideMotor.set(DownConstantPower);
-                //telemetry.addData("Constant power: ",DownConstantPower);
-            }
-            else /* if (power > 0) */ {
-                // slide up
-                // vertSlideDown.zeroPowerWithFloat();
-
-                int position = vertSlideUp.slideMotor.getCurrentPosition();
-                //if (!(position > vertUp_max && power > 0)) {
-                    // vertSlideUp.slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-
-                //For both motors at a time
-                vertSlideUp.slideMotor.set(upPowerFactor * power);
-                //vertSlideDown.slideMotor.set(downPowerFactor * power);
-
-                /*
-                //If only need 1 motor at a time
-                if (power > 0) {
-                    vertSlideUp.slideMotor.set(upPowerFactor * power);
-                    } else if (power < 0) {
-                        vertSlideDown.slideMotor.set(downPowerFactor * power);
-                    }
-                    trueMoving = true;
-
-                 */
-            }
-
-        }
-        else{
-            //teleop manual tensioning (when move == false)
-            //vertSlideDown.slideMotor.set(power);
-            trueMoving = true;
-            vertSlideUp.slideMotor.set(0);
-            vertSlideAlreadyStopped = true;
-        }
-
-        if (!trueMoving) {
-            //No-movement braked
-            if (!vertSlideAlreadyStopped) {
-                vertSlideUp.slideMotor.set(0);
-                vertSlideDown.slideMotor.set(0);
-                vertSlideAlreadyStopped = true;
-            }
-        } else {
-            vertSlideAlreadyStopped = false;
-        }
-    }
-
-    private void climb(float power) {
-
-        if (vertSlideDown == null) return;
-
-        power = Range.clip(power, -vertDown_maxPower, vertDown_maxPower);
-
-        if (Math.abs(power) < ignoreCutoff) {
-            vertSlideDown.slideMotor.set(0);
-        }
-        else{
-            int position = vertSlideDown.slideMotor.getCurrentPosition();
-
-            vertSlideDown.slideMotor.set(downPowerFactor * power);
-        }
     }
 
     private void report(MecanumDrive drive, TelemetryPacket packet) {
@@ -466,21 +359,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             telemetry.addData("heading (deg)", Math.round(Math.toDegrees(drive.pose.heading.toDouble())));
         }
 
-        if (vertSlideUp != null) {
-            telemetry.addData("vertSlideUp position", vertSlideUp.slideMotor.getCurrentPosition());
-            if (slideDebug){
-                double vertSlideUpCurrent = vertSlideUp.slideMotor.getCurrent(CurrentUnit.AMPS);
-                telemetry.addData("vertSlideUpCurrent", vertSlideUpCurrent);
-            }
-        }
-        if (vertSlideDown != null) {
-            telemetry.addData("vertSlideDown position", vertSlideDown.slideMotor.getCurrentPosition());
-            if (slideDebug){
-                double vertSlideDownCurrent = vertSlideDown.slideMotor.getCurrent(CurrentUnit.AMPS);
-                telemetry.addData("vertSlideDownCurrent", vertSlideDownCurrent);
-            }
-        }
-
         if (intake1SpinServo != null) {
             telemetry.addData("intake1Spin power", intake1SpinServo.get());
         }
@@ -489,7 +367,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             telemetry.addData("clawServo1", clawServo.getAngle());
         }
 
-        if (slideDebug){
+        if (slideDebug) {
 
         }
 

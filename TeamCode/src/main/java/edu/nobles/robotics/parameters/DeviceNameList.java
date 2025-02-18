@@ -19,6 +19,6 @@ public class DeviceNameList {
     public static String backLeftName = "motor4";
     public static String backRightName = "motorExp1";
     public static String frontRightName = "motorExp3";
-    public static String vertSlideUpName = "motor0"; //gobilda 435
-    public static String vertSlideDownName = "motor1"; //gobilda 312
+    public static String vertSlideUpName = "motorExp0"; //gobilda 435
+    public static String vertSlideDownName = "motorExp1"; //gobilda 312
 }
