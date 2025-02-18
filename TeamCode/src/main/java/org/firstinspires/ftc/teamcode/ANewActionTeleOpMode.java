@@ -37,13 +37,8 @@ import edu.nobles.robotics.servo.ServoDevice;
 
 @Config
 @TeleOp(name = "ANewActionTeleOpMode", group = "TeleOp")
-
 public class ANewActionTeleOpMode extends LinearOpMode {
     public boolean manual = true;
-    public boolean slideTest = false;
-
-    //DEBUGS
-    public static boolean slideDebug = true;
 
     public static double move_XThrottle = 0.8;
     public static double move_YThrottle = 0.8;
@@ -80,9 +75,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     public static double DownConstantPower = -0.00;
 
-    public static double ignoreCutoff = 0.05;
-
-
     //Vertical Slider's Position Controller
     public static double vertSlide_kP = 0.002;
     public static double vertSlide_positionTolerance = 10;   // allowed maximum error
@@ -108,15 +100,11 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     private ServoDevice intake1FlipServo;
     private ServoDevice clawServo;
     private CRServo intake1SpinServo;
-//    private SlideMotor vertSlideUp;
-//    private SlideMotor vertSlideDown;
 
     MotorEx vertSlideUp;
     MotorEx vertSlideDown;
 
     private SlideManualMotor slideManualMotor;
-
-    private boolean vertSlideAlreadyStopped;
 
     private HorizontalExtender horizontalExtender;
 
@@ -176,17 +164,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             gamepadEx1.readButtons();
             gamepadEx2.readButtons();
 
-//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
-//                vertSlideUp.setManualMode();
-//                vertSlideDown.setManualMode();
-//                RobotLog.i("Manual mode set");
-//
-//            }
-//            else if(gamepadEx2.wasJustPressed(GamepadKeys.Button.START)){
-//                vertSlideUp.setActionMode();
-//                vertSlideDown.setActionMode();
-//            }
-
             // updated based on gamepads
             if (mecanumDrive.available) {
                 mecanumDrive.setDrivePowers(new PoseVelocity2d(
@@ -206,38 +183,12 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 }
             }
 
-//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y)) {
-//                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos, ANewActionTeleOpMode.vertUp_maxPower));
-//            }
-//
-//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
-//                addActionEx(vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos, ANewActionTeleOpMode.vertUp_maxPower));
-//            }
-
-//            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)) {
-//                vertSlideDown.zeroPowerWithBrake();
-//            }
-//            else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
-//                vertSlideDown.zeroPowerWithFloat();
-//            }
-
-/*
-            //DO NOT UNCOMMENT (Y already used below)
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y) && vertSlideUp != null && vertSlideDown != null) {
-                RobotLog.i("Add slide up");
-                // vertSlideDown.zeroPowerWithFloat();
-                addActionEx(vertSlideUp.moveSlide(vertUp_targetUp, vertUp_maxPower));
-                //addActionEx(vertSlideDown.moveSlide(vertDown_targetUp, vertDown_maxPower));
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)) {
+                vertSlideDown.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
             }
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.X) && vertSlideUp != null && vertSlideDown != null) {
-                RobotLog.i("Add slide down");
-                // vertSlideUp.zeroPowerWithFloat();
-                addActionEx(vertSlideUp.moveSlide(vertUp_targetDown, vertDown_maxPower));
-                //addActionEx(vertSlideDown.moveSlide(vertDown_targetDown, vertDown_maxPower));
+            else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
+                vertSlideDown.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
             }
-
- */
-
 
             if (gamepadEx2.wasJustPressed(GamepadKeys.Button.X)) {
                 if (clawServo.available)
@@ -346,7 +297,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         telemetry.addData("left_stick_y", gamepad1.left_stick_y);
         telemetry.addData("left_stick_x", gamepad1.left_stick_x);
-//        telemetry.addData("right_stick_x", gamepad1.right_stick_x);
 
         if (drive.available) {
             if (currentTime > nextReportTime) {
@@ -363,10 +313,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         if (clawServo.available) {
             telemetry.addData("clawServo1", clawServo.getAngle());
-        }
-
-        if (slideDebug) {
-
         }
 
         telemetry.update();
