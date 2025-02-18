@@ -155,6 +155,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         addActionEx(slideManualMotor.runWithJoystick(
                 () -> -gamepad2.left_stick_y,
+                () -> -gamepad2.right_stick_y,
                 () -> gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)));
 
         /*

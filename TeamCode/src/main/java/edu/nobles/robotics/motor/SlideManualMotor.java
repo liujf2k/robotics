@@ -6,7 +6,6 @@ import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.arcrobotics.ftclib.hardware.motors.Motor.ZeroPowerBehavior;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
-import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.robotcore.external.Telemetry;
 import org.firstinspires.ftc.teamcode.ANewActionTeleOpMode;
@@ -64,6 +63,19 @@ public class SlideManualMotor {
         }
     }
 
+    public void setDownSliderPower(double power) {
+        if (slideDownMotor == null)
+            return;
+        if (mode != Mode.UpOnly)
+            return;
+
+        if (Math.abs(power) < ignoreCutoff) {
+            slideDownMotor.set(0);
+        } else {
+            slideDownMotor.set(power * ANewActionTeleOpMode.vertDown_maxPower);
+        }
+    }
+
     private void setZeroPowerBehavior(ZeroPowerBehavior target) {
         if (zeroPowerBehavior != target) {
             zeroPowerBehavior = target;
@@ -89,12 +101,14 @@ public class SlideManualMotor {
     }
 
     public class SlideManualMotorWithJoystickAction implements ActionEx {
-        Supplier<Float> joystickPosition;
+        Supplier<Float> upSliderControl;
+        Supplier<Float> downSliderControl;
         Supplier<Boolean> modeChange;
         boolean inited;
 
-        public SlideManualMotorWithJoystickAction(Supplier<Float> joystickPosition, Supplier<Boolean> modeChange) {
-            this.joystickPosition = joystickPosition;
+        public SlideManualMotorWithJoystickAction(Supplier<Float> upSliderControl, Supplier<Float> downSliderControl, Supplier<Boolean> modeChange) {
+            this.upSliderControl = upSliderControl;
+            this.downSliderControl = downSliderControl;
             this.modeChange = modeChange;
         }
 
@@ -120,7 +134,8 @@ public class SlideManualMotor {
                 changeMode();
             }
 
-            setPower(joystickPosition.get());
+            setPower(upSliderControl.get());
+            setDownSliderPower(downSliderControl.get());
 
             telemetry.addData("VertSlide mode", mode.name());
             if (slideUpMotor != null)
@@ -132,8 +147,8 @@ public class SlideManualMotor {
         }
     }
 
-    public ActionEx runWithJoystick(Supplier<Float> joystickPosition, Supplier<Boolean> modeChange) {
-        return new SlideManualMotorWithJoystickAction(joystickPosition, modeChange);
+    public ActionEx runWithJoystick(Supplier<Float> upSliderControl, Supplier<Float> downSliderControl, Supplier<Boolean> modeChange) {
+        return new SlideManualMotorWithJoystickAction(upSliderControl, downSliderControl, modeChange);
     }
 
 }
