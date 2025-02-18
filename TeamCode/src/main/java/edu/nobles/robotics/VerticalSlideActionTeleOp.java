@@ -12,7 +12,6 @@ import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
-import com.qualcomm.robotcore.util.RobotLog;
 
 import org.firstinspires.ftc.teamcode.ANewActionTeleOpMode;
 import org.firstinspires.ftc.teamcode.MecanumDrive;
@@ -26,7 +25,7 @@ import edu.nobles.robotics.parameters.DeviceNameList;
 
 @TeleOp
 @Config
-public class VertSliderActionTeleOp extends LinearOpMode {
+public class VerticalSlideActionTeleOp extends LinearOpMode {
     public static int up_position = 2800;
 
     private List<Action> runningActions = new ArrayList<>();

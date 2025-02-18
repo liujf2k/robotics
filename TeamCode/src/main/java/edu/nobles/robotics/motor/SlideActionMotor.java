@@ -100,7 +100,7 @@ public class SlideActionMotor {
             double velocity = currentTime == preTime ? 1000 : ((double) (current - prePosition)) / (currentTime - preTime);
             RobotLog.i(String.format("%s velocity:%.3f", deviceName, velocity));
 
-            if (Math.abs(velocity) < 0.01) {
+            if (Math.abs(velocity) < 0.03) {
                 stuckStartTime = currentTime;
                 RobotLog.i("stuck start");
             }
@@ -126,8 +126,10 @@ public class SlideActionMotor {
             RobotLog.i(deviceName + " actual Power:" + actualPower);
             telemetry.addData(deviceName + " Power", actualPower);
 
-            prePosition = current;
-            preTime = currentTime;
+            if (currentTime - preTime >= 1000) {
+                prePosition = current;
+                preTime = currentTime;
+            }
             return true;
         }
     }
