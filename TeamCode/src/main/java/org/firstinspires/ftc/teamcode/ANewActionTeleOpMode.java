@@ -77,8 +77,8 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     //Vertical Slider's Position Controller
     public static double vertSlide_kP = 0.002;
-    public static double vertSlide_positionTolerance = 10;   // allowed maximum error
-    public static double vertSlide_minPower = 0.2;
+    public static double vertSlide_positionTolerance = 20;   // allowed maximum error
+    public static double vertSlide_minPower = 0.3;
     public static double vertSlide_maxPower = 1.0;
 
     /**
