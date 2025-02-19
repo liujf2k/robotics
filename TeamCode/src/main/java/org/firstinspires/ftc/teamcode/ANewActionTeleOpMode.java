@@ -1,6 +1,7 @@
 package org.firstinspires.ftc.teamcode;
 
 import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
+import static edu.nobles.robotics.parameters.DeviceNameList.horizontalSlide;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1FlipName;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
@@ -32,6 +33,7 @@ import java.util.stream.Collectors;
 
 import edu.nobles.robotics.ActionEx;
 import edu.nobles.robotics.motor.HorizontalExtender;
+import edu.nobles.robotics.motor.MotorGroupEx;
 import edu.nobles.robotics.motor.SlideManualMotor;
 import edu.nobles.robotics.servo.ServoDevice;
 
@@ -115,6 +117,10 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
+    public static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+
     @Override
     public void runOpMode() throws InterruptedException {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -140,10 +146,11 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         addActionEx(slideManualMotor.runWithJoystick(
                 () -> -gamepad2.left_stick_y,
-                () -> -gamepad2.right_stick_y,
+                () -> (Math.abs(gamepad2.right_stick_y) > 0)
+                        ? -gamepad2.right_stick_y
+                        : clamp(gamepad2.left_stick_y * 0.9f, -0.9f, 0.9f),
                 () -> gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)));
 
-        /*
         addActionEx(horizontalExtender.runWithJoystick(
                 () -> {
                     if (gamepad1.left_trigger > 0.1) return gamepad1.left_trigger;
@@ -153,8 +160,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                     return 0f;
                 },
                 intakeSlide_joystickMaxPower));
-
-         */
 
 
         waitForStart();
@@ -249,7 +254,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         slideManualMotor = new SlideManualMotor(vertSlideUp, vertSlideDown, telemetry);
 
-        /*
         if(manual){
             try {
                 MotorEx horizontalExtenderMotor = new MotorEx(hardwareMap, horizontalSlide, Motor.GoBILDA.RPM_312);
@@ -263,7 +267,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 RobotLog.e("horizontalExtender are not available");
             }
         }
-        */
 
 
         //GAMEPADS
