@@ -1,5 +1,9 @@
 package edu.nobles.robotics;
 
+import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.claw1_closeDegree;
+import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.claw1_openDegree;
+import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -13,6 +17,7 @@ import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.util.Range;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.ANewActionTeleOpMode;
 import org.firstinspires.ftc.teamcode.MecanumDrive;
 
@@ -21,17 +26,22 @@ import java.util.List;
 
 import edu.nobles.robotics.motor.SlideActionMotor;
 import edu.nobles.robotics.parameters.DeviceNameList;
+import edu.nobles.robotics.servo.ServoDevice;
 
 
 @TeleOp
 @Config
 public class VerticalSlideActionTeleOp extends LinearOpMode {
-    public static int up_position = 2800;
+    public static int up_position = 7000;
+    public static int up_score_position = 4700;
+
 
     private List<Action> runningActions = new ArrayList<>();
 
     MotorEx slideMotor;
     boolean manualMode;
+    private ServoDevice clawServo;
+
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -39,6 +49,8 @@ public class VerticalSlideActionTeleOp extends LinearOpMode {
 
         slideMotor = new MotorEx(hardwareMap, DeviceNameList.vertSlideUpName);
         slideMotor.stopAndResetEncoder();
+        clawServo = new ServoDevice(clawName, hardwareMap, telemetry, 355);
+
 
         SlideActionMotor motorSlide0 = new SlideActionMotor(slideMotor, telemetry, "simpleMotor", -1);
         motorSlide0.setManualMode();
@@ -60,7 +72,7 @@ public class VerticalSlideActionTeleOp extends LinearOpMode {
                 motorSlide0.slideMotor.set(power);
             }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.X)) {
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.START)) {
                 manualMode = !manualMode;
                 if (manualMode)
                     motorSlide0.setManualMode();
@@ -68,12 +80,30 @@ public class VerticalSlideActionTeleOp extends LinearOpMode {
                     motorSlide0.setActionMode();
             }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.Y)) {
                 addActionEx(motorSlide0.moveSlide(up_position));
             }
 
-            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.B)) {
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.A)) {
+                addActionEx(motorSlide0.moveSlide(up_score_position));
+            }
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
                 addActionEx(motorSlide0.moveSlide(0));
+            }
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)) {
+                addActionEx(motorSlide0.moveSlide(0));
+            }
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.X)) {
+                if (clawServo.available)
+                    clawServo.servo.turnToAngle(claw1_openDegree, AngleUnit.DEGREES);
+            }
+
+            if (gamepadEx2.wasJustPressed(GamepadKeys.Button.B)) {
+                if (clawServo.available)
+                    clawServo.servo.turnToAngle(claw1_closeDegree, AngleUnit.DEGREES);
             }
 
 
