@@ -35,6 +35,7 @@ public class TestSimpleCRServo extends LinearOpMode {
             double triggerSpin = gamepad1.left_stick_y;
             flip0.set(triggerSpin);
             telemetry.addData("triggerSpin: ",triggerSpin);
+            telemetry.addData("Power: ",flip0.get());
             telemetry.update();
 
         }

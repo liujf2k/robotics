@@ -17,13 +17,13 @@ import edu.nobles.robotics.ActionEx;
 public class SlideManualMotor {
     public static double ignoreCutoff = 0.05;
 
-    enum Mode {UpOnly, DownOnly, UpDown}
+    enum Mode {UpOnly, UpDown}
 
     private final MotorEx slideUpMotor;
     private final MotorEx slideDownMotor;
     private final Telemetry telemetry;
 
-    Mode mode = Mode.UpOnly;
+    Mode mode = Mode.UpDown;
     ZeroPowerBehavior zeroPowerBehavior;
 
 
@@ -34,15 +34,15 @@ public class SlideManualMotor {
     }
 
     void setUpPower(double power) {
-        if (slideUpMotor != null && (mode == Mode.UpDown || mode == Mode.UpOnly)) {
-            power *= ANewActionTeleOpMode.vertUp_maxPower;
+        if (slideUpMotor != null) {
+            power *= ANewActionTeleOpMode.vertSlide_maxPower_up;
             slideUpMotor.set(power);
         }
     }
 
     void setDownPower(double power) {
-        if (slideDownMotor != null && (mode == Mode.UpDown || mode == Mode.DownOnly)) {
-            power *= ANewActionTeleOpMode.vertDown_maxPower;
+        if (slideDownMotor != null && (mode == Mode.UpDown)) {
+            power *= ANewActionTeleOpMode.vertSlide_maxPower_down;
             slideDownMotor.set(power);
         }
     }
@@ -55,24 +55,22 @@ public class SlideManualMotor {
         } else if (power > 0) {
             setZeroPowerBehavior(ZeroPowerBehavior.FLOAT);
             setUpPower(power);
-            setDownPower(power * ANewActionTeleOpMode.vertUp_PowerFactor);
+            setDownPower(power * ANewActionTeleOpMode.vertSlide_PowerFactor_up);
         } else {
             setZeroPowerBehavior(ZeroPowerBehavior.FLOAT);
             setUpPower(power);
-            setDownPower(power * ANewActionTeleOpMode.vertDown_PowerFactor);
+            setDownPower(power * ANewActionTeleOpMode.vertSlide_PowerFactor_down);
         }
     }
 
     public void setDownSliderPower(double power) {
         if (slideDownMotor == null)
             return;
-        if (mode != Mode.UpOnly)
-            return;
 
         if (Math.abs(power) < ignoreCutoff) {
             slideDownMotor.set(0);
         } else {
-            slideDownMotor.set(power * ANewActionTeleOpMode.vertDown_maxPower);
+            slideDownMotor.set(power * ANewActionTeleOpMode.vertSlide_maxPower_down);
         }
     }
 
@@ -89,9 +87,6 @@ public class SlideManualMotor {
     void changeMode() {
         switch (mode) {
             case UpOnly:
-                mode = Mode.DownOnly;
-                break;
-            case DownOnly:
                 mode = Mode.UpDown;
                 break;
             case UpDown:
@@ -135,7 +130,10 @@ public class SlideManualMotor {
             }
 
             setPower(upSliderControl.get());
-            setDownSliderPower(downSliderControl.get());
+
+            if (Math.abs(upSliderControl.get()) < ignoreCutoff) {
+                setDownSliderPower(downSliderControl.get());
+            }
 
             telemetry.addData("VertSlide mode", mode.name());
             if (slideUpMotor != null)

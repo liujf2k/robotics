@@ -149,10 +149,13 @@ public class ServoDevice {
             if (currentTime > nextActionTime) {
                 double rotateByAngle = maxRotateDegreeInOneSecond * cycleTimeInMillisecond / 1000.0 * controlFunction.get();
                 if (-1 < rotateByAngle && rotateByAngle < 1) {
+
+                    // RobotLog.i(deviceName+" stop");
                     servo.rotateBy(0); // stop rotate
                 } else {
                     rotateByAngle = Range.clip(rotateByAngle, practicalMinAngle - currentAngle, practicalMaxAngle - currentAngle);
                     servo.rotateByAngle(rotateByAngle, AngleUnit.DEGREES);
+                    RobotLog.i(deviceName+" rotateByAngle:"+rotateByAngle);
                     rotateByReport = rotateByAngle;
                 }
 

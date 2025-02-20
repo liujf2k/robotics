@@ -63,10 +63,10 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static int vertDown_max = 20000;
     public static int vertUp_max = 20000;
 
-    public static float vertUp_maxPower = 1f;
-    public static float vertDown_maxPower = 1f;
-    public static double vertUp_PowerFactor = -1;
-    public static double vertDown_PowerFactor = -1;
+    public static float vertSlide_maxPower_up = 1f;
+    public static float vertSlide_maxPower_down = 1f;
+    public static double vertSlide_PowerFactor_up = 1;
+    public static double vertSlide_PowerFactor_down = 1.6;
 
     public static int vertUp_targetUp = 5000;
     public static int vertUp_targetDown = 500;
@@ -117,10 +117,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
-    public static float clamp(float value, float min, float max) {
-        return Math.max(min, Math.min(max, value));
-    }
-
     @Override
     public void runOpMode() throws InterruptedException {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -146,9 +142,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         addActionEx(slideManualMotor.runWithJoystick(
                 () -> -gamepad2.left_stick_y,
-                () -> (Math.abs(gamepad2.right_stick_y) > 0)
-                        ? -gamepad2.right_stick_y
-                        : clamp(gamepad2.left_stick_y * 0.9f, -0.9f, 0.9f),
+                () -> -gamepad2.right_stick_y,
                 () -> gamepadEx2.wasJustPressed(GamepadKeys.Button.BACK)));
 
         addActionEx(horizontalExtender.runWithJoystick(
@@ -190,8 +184,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
             if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_LEFT)) {
                 vertSlideDown.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-            }
-            else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
+            } else if (gamepadEx2.wasJustPressed(GamepadKeys.Button.DPAD_RIGHT)) {
                 vertSlideDown.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
             }
 
@@ -226,7 +219,8 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         mecanumDrive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
 
-        intake1FlipServo = new ServoDevice(intake1FlipName, hardwareMap, telemetry);
+        intake1FlipServo = new ServoDevice(intake1FlipName, hardwareMap, telemetry, Math.max(intake1Flip_initDegree, intake1Flip_flatDegree));
+        intake1FlipServo.servo.setInverted(true);
         intake1FlipServo.setPracticalAngles(intake1Flip_initDegree, intake1Flip_flatDegree);
         servoList.add(intake1FlipServo);
 
@@ -254,7 +248,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         slideManualMotor = new SlideManualMotor(vertSlideUp, vertSlideDown, telemetry);
 
-        if(manual){
+        if (manual) {
             try {
                 MotorEx horizontalExtenderMotor = new MotorEx(hardwareMap, horizontalSlide, Motor.GoBILDA.RPM_312);
                 horizontalExtenderMotor.stopAndResetEncoder();
