@@ -70,6 +70,8 @@ public class SlideManualMotor {
         if (Math.abs(power) < ignoreCutoff) {
             slideDownMotor.set(0);
         } else {
+            if (slideUpMotor != null)
+                slideUpMotor.setZeroPowerBehavior(ZeroPowerBehavior.FLOAT);
             slideDownMotor.set(power * ANewActionTeleOpMode.vertSlide_maxPower_down);
         }
     }
