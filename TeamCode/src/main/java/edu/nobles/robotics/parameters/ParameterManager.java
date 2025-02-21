@@ -7,7 +7,7 @@ import com.acmerobotics.dashboard.config.Config;
 public class ParameterManager {
     public static int highChamberExtendUpPos = 7000;
     public static int highChamberExtendDownPos = highChamberExtendUpPos *312/435;
-    public static int highChamberRetractUpPos = 5000;
+    public static int highChamberRetractUpPos = 4700;
     public static int highChamberRetractDownPos = highChamberExtendDownPos *312/435;
     public static int wallUpPos = 400;
 
