@@ -115,6 +115,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     private long nextReportTime;
 
+
     private final List<String> unavailableHardwares = new ArrayList<>();
 
     @Override
@@ -220,7 +221,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         mecanumDrive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
 
         intake1FlipServo = new ServoDevice(intake1FlipName, hardwareMap, telemetry, Math.max(intake1Flip_initDegree, intake1Flip_flatDegree));
-        intake1FlipServo.servo.setInverted(true);
+        //intake1FlipServo.servo.setInverted(true);
         intake1FlipServo.setPracticalAngles(intake1Flip_initDegree, intake1Flip_flatDegree);
         servoList.add(intake1FlipServo);
 
