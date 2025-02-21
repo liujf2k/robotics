@@ -3,6 +3,8 @@ package edu.nobles.robotics;
 import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.claw1_closeDegree;
 import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.claw1_openDegree;
 import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
+import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
+import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideUpName;
 
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
@@ -12,6 +14,7 @@ import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.Pose2d;
 import com.arcrobotics.ftclib.gamepad.GamepadEx;
 import com.arcrobotics.ftclib.gamepad.GamepadKeys;
+import com.arcrobotics.ftclib.hardware.motors.Motor;
 import com.arcrobotics.ftclib.hardware.motors.MotorEx;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
@@ -47,12 +50,12 @@ public class VerticalSlideActionTeleOp extends LinearOpMode {
     public void runOpMode() throws InterruptedException {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
 
-        slideMotor = new MotorEx(hardwareMap, DeviceNameList.vertSlideUpName);
+        slideMotor = new MotorEx(hardwareMap, vertSlideUpName, Motor.GoBILDA.RPM_435);
         slideMotor.stopAndResetEncoder();
+        MotorEx vertSlideDown = new MotorEx(hardwareMap, vertSlideDownName, Motor.GoBILDA.RPM_312);
         clawServo = new ServoDevice(clawName, hardwareMap, telemetry, 355);
 
-
-        SlideActionMotor motorSlide0 = new SlideActionMotor(slideMotor, telemetry, "simpleMotor", -1);
+        SlideActionMotor motorSlide0 = new SlideActionMotor(slideMotor, vertSlideDown, telemetry, "simpleMotor", -1);
         motorSlide0.setManualMode();
 
         MecanumDrive drive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));

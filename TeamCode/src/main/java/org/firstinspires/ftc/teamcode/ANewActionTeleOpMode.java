@@ -55,32 +55,29 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static long intake1Flip_m_cycleTime = 100;
     public static double intake1Flip_m_rotateInSec = 60;
 
+    public static double intake1Spin_power = 0.8;
+
     public static double claw1_openDegree = 0;
     public static double claw1_closeDegree = 30;
 
-    public static double intake1Spin_power = 0.8;
-
-
-    public static int vertDown_max = 20000;
-    public static int vertUp_max = 20000;
-
     public static float vertSlide_maxPower_up = 1f;
     public static float vertSlide_maxPower_down = 1f;
-    public static double vertSlide_PowerFactor_up = 1;
+    public static double vertSlide_PowerFactor_up = 1.2;
     public static double vertSlide_PowerFactor_down = 1.6;
-
-    public static int vertUp_targetUp = 5000;
-    public static int vertUp_targetDown = 500;
-
-
-    public static int vertDown_targetUp = -5000;
-    public static int vertDown_targetDown = -500;
 
     //Vertical Slider's Position Controller
     public static double vertSlide_kP = 0.002;
     public static double vertSlide_positionTolerance = 20;   // allowed maximum error
     public static double vertSlide_minPower = 0.3;
-    public static double vertSlide_maxPower = 1.0;
+
+//    public static int vertDown_max = 20000;
+//    public static int vertUp_max = 20000;
+
+//    public static int vertUp_targetUp = 5000;
+//    public static int vertUp_targetDown = 500;
+//
+//    public static int vertDown_targetUp = -5000;
+//    public static int vertDown_targetDown = -500;
 
     /**
      * factor of extender power / retracter power when retracting
@@ -109,8 +106,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     private boolean decreasePowerTrain = true;
     private boolean useFieldCentricMecanumDrive = true;
 
-    private long nextReportTime;
-
+    private long nextReadPoseTime;
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
@@ -186,21 +182,18 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 if (useFieldCentricMecanumDrive) {
                     mecanumDrive.pinpoint.update();
                     double botHeading = mecanumDrive.pinpoint.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
-  //                  telemetry.addData("botHeading", String.format("%.3f", botHeading));
-                    double origX=x;
-                    double origY=y;
+                    double origX = x;
+                    double origY = y;
                     // Rotate the movement direction counter to the bot's rotation
                     y = origX * Math.sin(botHeading) + origY * Math.cos(botHeading);
                     x = origX * Math.cos(botHeading) - origY * Math.sin(botHeading);
-//                    telemetry.addData("origX, X", String.format("%.3f, %.3f", origX, x));
-//                    telemetry.addData("origY, Y", String.format("%.3f, %.3f", origY, y));
                 }
 
                 mecanumDrive.setDrivePowers(new PoseVelocity2d(
                         new Vector2d(
                                 y * move_XThrottle,
                                 x * move_YThrottle),
-                        - gamepad1.right_stick_x * move_RotateThrottle));
+                        -gamepad1.right_stick_x * move_RotateThrottle));
 
             }
 
@@ -314,28 +307,28 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             unavailableHardwares.add("intake1SpinServo");
         }
 
-        //if (!horizontalExtender.available) unavailableHardwares.add("horizontalExtender");
+        if (!horizontalExtender.available)
+            unavailableHardwares.add("horizontalExtender");
 
         unavailableHardwares.addAll(servoList.stream().filter(servo -> !servo.available).map(ServoDevice::getDeviceName).collect(Collectors.toList()));
     }
 
     private void report(MecanumDrive drive, TelemetryPacket packet) {
         long currentTime = System.currentTimeMillis();
-
-        telemetry.addData("Unavailable devices", String.join(", ", unavailableHardwares));
-
-//        telemetry.addData("left_stick_y", gamepad1.left_stick_y);
-//        telemetry.addData("left_stick_x", gamepad1.left_stick_x);
+        if (!unavailableHardwares.isEmpty()) {
+            telemetry.addData("Unavailable devices", String.join(", ", unavailableHardwares));
+        }
 
         if (drive.available) {
-            if (currentTime > nextReportTime) {
+            if (currentTime > nextReadPoseTime) {
                 drive.updatePoseEstimate();
+                nextReadPoseTime = currentTime + 200;
             }
+            telemetry.addData("drive mode", useFieldCentricMecanumDrive ? "Field Centric" : "Robot Centric");
+            telemetry.addData("drive max power", move_XThrottle);
             telemetry.addData("x", drive.pose.position.x);
             telemetry.addData("y", drive.pose.position.y);
             telemetry.addData("heading (deg)", Math.round(Math.toDegrees(drive.pose.heading.toDouble())));
-            telemetry.addData("drive mode", useFieldCentricMecanumDrive?"Field Centric": "Robot Centric");
-            telemetry.addData("drive max power", move_XThrottle);
         }
 
         if (intake1SpinServo != null) {
@@ -343,7 +336,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
         }
 
         if (clawServo.available) {
-            telemetry.addData("clawServo1", clawServo.getAngle());
+            telemetry.addData("clawServo Angle", clawServo.getAngle());
         }
 
         telemetry.update();
@@ -353,10 +346,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             Drawing.drawRobot(packet.fieldOverlay(), drive.pose);
         }
         FtcDashboard.getInstance().sendTelemetryPacket(packet);
-
-        if (currentTime > nextReportTime) {
-            nextReportTime = currentTime + 500;
-        }
     }
 
     private void addActionEx(ActionEx actionEx) {

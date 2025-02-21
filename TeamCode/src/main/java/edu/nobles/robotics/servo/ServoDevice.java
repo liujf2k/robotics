@@ -155,20 +155,21 @@ public class ServoDevice {
                 } else {
                     rotateByAngle = Range.clip(rotateByAngle, practicalMinAngle - currentAngle, practicalMaxAngle - currentAngle);
                     servo.rotateByAngle(rotateByAngle, AngleUnit.DEGREES);
-                    RobotLog.i(deviceName+" rotateByAngle:"+rotateByAngle);
+                    RobotLog.i(deviceName + " rotateByAngle:" + rotateByAngle);
                     rotateByReport = rotateByAngle;
                 }
 
                 nextActionTime += cycleTimeInMillisecond;
             }
 
-            telemetry.addData(deviceName,  format("Current:  %.1f, rotateBy: %.1f", currentAngle, rotateByReport));
+            telemetry.addData(deviceName, format("Current:  %.1f, rotateBy: %.1f", currentAngle, rotateByReport));
             return true;
         }
     }
 
     public class NormalRotateServoAction implements ActionEx {
         double toDegree;
+        long startTime;
 
         public NormalRotateServoAction(double toDegree) {
             this.toDegree = toDegree;
@@ -180,10 +181,14 @@ public class ServoDevice {
 
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            servo.turnToAngle(toDegree);
-            telemetry.addData(deviceName + " To Position:", toDegree);
+            long currentTime = System.currentTimeMillis();
+            if (startTime == 0) {
+                servo.turnToAngle(toDegree);
+                telemetry.addData(deviceName + " To Position:", toDegree);
+                startTime = currentTime;
+            }
 
-            return true;
+            return currentTime - startTime < 1000;
         }
     }
 

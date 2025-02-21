@@ -20,37 +20,39 @@ import edu.nobles.robotics.ActionEx;
 public class SlideActionMotor {
     private final String deviceName;
     private final Telemetry telemetry;
-    public MotorEx slideMotor;
+    public final MotorEx slideUpMotor;
+    private final MotorEx slideDownMotor;
 
-    public SlideActionMotor(MotorEx upSlideMotor, Telemetry telemetry, String deviceName, double stallCurrent) {
-        slideMotor = upSlideMotor;
+    public SlideActionMotor(MotorEx upSlideMotor, MotorEx slideDownMotor, Telemetry telemetry, String deviceName, double stallCurrent) {
+        this.slideUpMotor = upSlideMotor;
+        this.slideDownMotor = slideDownMotor;
         this.deviceName = deviceName;
         this.telemetry = telemetry;
-        slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-        slideMotor.stopAndResetEncoder();
-        slideMotor.set(0);
+        slideUpMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        slideUpMotor.stopAndResetEncoder();
+        slideUpMotor.set(0);
     }
 
     public void setManualMode() {
         RobotLog.i(deviceName + " setManualMode ");
-        slideMotor.setRunMode(Motor.RunMode.RawPower);
+        slideUpMotor.setRunMode(Motor.RunMode.RawPower);
     }
 
     public void setActionMode() {
         RobotLog.i(deviceName + " setActionMode ");
-        slideMotor.setRunMode(Motor.RunMode.PositionControl);
-        slideMotor.setPositionCoefficient(vertSlide_kP);
-        slideMotor.setPositionTolerance(vertSlide_positionTolerance); // allowed maximum error
+        slideUpMotor.setRunMode(Motor.RunMode.PositionControl);
+        slideUpMotor.setPositionCoefficient(vertSlide_kP);
+        slideUpMotor.setPositionTolerance(vertSlide_positionTolerance); // allowed maximum error
     }
 
     public void zeroPowerWithFloat() {
-        slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
-        slideMotor.set(0);
+        slideUpMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
+        slideUpMotor.set(0);
     }
 
     public void zeroPowerWithBrake() {
-        slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
-        slideMotor.set(0);
+        slideUpMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+        slideUpMotor.set(0);
     }
 
     public String getDeviceName() {
@@ -77,15 +79,15 @@ public class SlideActionMotor {
 
         @Override
         public boolean run(@NonNull TelemetryPacket packet) {
-            int current = slideMotor.getCurrentPosition();
+            int current = slideUpMotor.getCurrentPosition();
             long currentTime = System.currentTimeMillis();
             if (!inited) {
                 prePosition = current;
                 preTime = currentTime;
 
-                slideMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
+                slideUpMotor.setZeroPowerBehavior(Motor.ZeroPowerBehavior.BRAKE);
                 setActionMode();
-                slideMotor.setTargetPosition(targetPosition);
+                slideUpMotor.setTargetPosition(targetPosition);
 
                 RobotLog.i(deviceName + " Initial Position: " + current);
                 RobotLog.i(deviceName + " To Position: " + targetPosition);
@@ -108,8 +110,9 @@ public class SlideActionMotor {
             boolean stopBecauseStuck = (stuckStartTime >= 1) && (currentTime - stuckStartTime > 2000);
             boolean inEndRange = Math.abs(current - targetPosition) <= vertSlide_positionTolerance;
 
-            if ((slideMotor.atTargetPosition() && inEndRange) || stopBecauseStuck) {
-                slideMotor.stopMotor();
+            if ((slideUpMotor.atTargetPosition() && inEndRange) || stopBecauseStuck) {
+                slideUpMotor.stopMotor();
+                slideDownMotor.stopMotor();
 
                 RobotLog.i(deviceName + " Stop");
                 telemetry.addLine(deviceName + " Stop");
@@ -117,12 +120,22 @@ public class SlideActionMotor {
                 return false;
             }
 
-            slideMotor.set(vertSlide_maxPower);
-            double actualPower = slideMotor.get();
+            if (targetPosition >= current)
+                slideUpMotor.set(vertSlide_maxPower_up);
+            else
+                slideUpMotor.set(vertSlide_maxPower_down);
+
+            double actualPower = slideUpMotor.get();
             if (Math.abs(actualPower) < vertSlide_minPower) {
                 actualPower = Math.signum(actualPower) * vertSlide_minPower;
-                slideMotor.motor.setPower(actualPower);
+                slideUpMotor.motor.setPower(actualPower);
             }
+
+            double downPower = actualPower;
+            downPower *= actualPower > 0 ? ANewActionTeleOpMode.vertSlide_PowerFactor_up : ANewActionTeleOpMode.vertSlide_PowerFactor_down;
+            downPower *= ANewActionTeleOpMode.vertSlide_maxPower_down;
+            slideDownMotor.set(downPower);
+
             RobotLog.i(deviceName + " actual Power:" + actualPower);
             telemetry.addData(deviceName + " Power", actualPower);
 

@@ -114,7 +114,7 @@ public class PushAuto extends LinearOpMode {
 
             //DON'T INVERT MOTORS AFTER HERE
 
-            vertSlideUp = new SlideActionMotor(vertSlideLeftUp, telemetry, "vertSlideUp", -1);
+            vertSlideUp = new SlideActionMotor(vertSlideLeftUp, null, telemetry, "vertSlideUp", -1);
             vertSlideUp.setActionMode();
         } catch (Exception e) {
             RobotLog.e("VertSlideUp are not available");
@@ -126,7 +126,7 @@ public class PushAuto extends LinearOpMode {
 
             //DON'T INVERT MOTORS AFTER HERE
 
-            vertSlideDown = new SlideActionMotor(vertSlideRightDown, telemetry, "vertSlideDown", -1);
+            vertSlideDown = new SlideActionMotor(vertSlideRightDown, null,  telemetry, "vertSlideDown", -1);
             vertSlideDown.setActionMode();
         } catch (Exception e) {
             RobotLog.e("VertSlideDown are not available");
@@ -138,7 +138,7 @@ public class PushAuto extends LinearOpMode {
 
             //DON'T INVERT MOTORS AFTER HERE
 
-            horizontalExtender = new SlideActionMotor(horizontalExtenderMotor, telemetry, "horizontalExtender", -1);
+            horizontalExtender = new SlideActionMotor(horizontalExtenderMotor, null, telemetry, "horizontalExtender", -1);
         } catch (Exception e) {
             RobotLog.e("horizontalExtender are not available");
         }

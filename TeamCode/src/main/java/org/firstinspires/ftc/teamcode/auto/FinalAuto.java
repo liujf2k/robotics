@@ -8,7 +8,10 @@ import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideUpName;
 
+import androidx.annotation.NonNull;
+
 import com.acmerobotics.dashboard.config.Config;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.ParallelAction;
 import com.acmerobotics.roadrunner.Pose2d;
@@ -31,6 +34,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import edu.nobles.robotics.ActionEx;
 import edu.nobles.robotics.motor.SlideActionMotor;
 import edu.nobles.robotics.parameters.ParameterManager;
 import edu.nobles.robotics.servo.ServoDevice;
@@ -41,12 +45,12 @@ import edu.nobles.robotics.servo.ServoDevice;
 public class FinalAuto extends LinearOpMode {
     public boolean manual = false; //CHANGE IN AUTO
 
-    public static double startX= 36;
-    public static double startY= -62.5;
-    public static double startHeading= -90;
+    public static double startX = 36;
+    public static double startY = -62.5;
+    public static double startHeading = -90;
 
-    public static double firstX= -90;
-    public static double targetY= -90;
+    public static double firstX = -90;
+    public static double targetY = -90;
 
     //start pose
     private Pose2d beginPose = new Pose2d(14, -63, Math.toRadians(-90));
@@ -55,8 +59,7 @@ public class FinalAuto extends LinearOpMode {
     private ServoDevice intake1FlipServo;
     private ServoDevice clawServo;
     private CRServo intake1SpinServo;
-    private SlideActionMotor vertSlideUp;
-    private SlideActionMotor vertSlideDown;
+    private SlideActionMotor vertSlide;
     private boolean vertSlideAlreadyStopped;
 
     private SlideActionMotor horizontalExtender;
@@ -99,33 +102,35 @@ public class FinalAuto extends LinearOpMode {
         // actions that need to happen on init; for instance, a claw tightening.
         // INSERT HERE
 
+        clawServo.rotateNormal(ANewActionTeleOpMode.claw1_closeDegree);
+
         waitForStart();
 
         if (isStopRequested()) return;
 
 
         Actions.runBlocking(
-                new SequentialAction(
-                        new ParallelAction(
-                                moveInitial,
-                                vertSlideUp.moveSlide(ParameterManager.highChamberExtendUpPos)
-                                //vertSlideDown.moveSlide(ParameterManager.highChamberExtendDownPos, ANewActionTeleOpMode.vertDown_maxPower)
-                        ),
-                        moveToSub,
-                        new SleepAction(1.0),
-                        new ParallelAction(
-                                vertSlideUp.moveSlide(ParameterManager.highChamberRetractUpPos)
-                                //vertSlideDown.moveSlide(ParameterManager.highChamberRetractDownPos, ANewActionTeleOpMode.vertDown_maxPower)
-                        ),
+                new ParallelAction(
+                        new SequentialAction(
+                                new ParallelAction(
+                                        //moveInitial,
+                                        vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos)
+                                ),
+                                //moveToSub,
+                                new SleepAction(1.0),
+                                new ParallelAction(
+                                        vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos)
+                                ),
 
-                        //TODO: May need race action (new, need to merge) with timer to open claw even if motors stall
-                        clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree),
-                        new SleepAction(1.0),
-                        new ParallelAction(
-                                vertSlideUp.moveSlide(ParameterManager.wallUpPos)
-                                //vertSlideDown.moveSlide(ParameterManager.highChamberExtendDownPos, ANewActionTeleOpMode.vertDown_maxPower)
+                                //TODO: May need race action (new, need to merge) with timer to open claw even if motors stall
+                                clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree),
+                                new SleepAction(1.0),
+                                new ParallelAction(
+                                        vertSlide.moveSlide(ParameterManager.wallUpPos)
+                                )//,
+                                //push
                         ),
-                        push
+                        createReportAction()
                 )
         );
     }
@@ -150,59 +155,44 @@ public class FinalAuto extends LinearOpMode {
         }
 
         try {
-            MotorEx vertSlideLeftUp = new MotorEx(hardwareMap, vertSlideUpName, Motor.GoBILDA.RPM_435);
-            vertSlideLeftUp.stopAndResetEncoder();
-            //vertSlideLeftUp.setInverted(true);
-
+            MotorEx vertSlideUp = new MotorEx(hardwareMap, vertSlideUpName, Motor.GoBILDA.RPM_435);
+            MotorEx vertSlideDown = new MotorEx(hardwareMap, vertSlideDownName, Motor.GoBILDA.RPM_312);
             //DON'T INVERT MOTORS AFTER HERE
-
-            if(manual){
-                vertSlideUp = new SlideActionMotor(vertSlideLeftUp, telemetry, "vertSlideUp", -1);
-                vertSlideUp.setManualMode();
-            }
-            else{
-                vertSlideUp = new SlideActionMotor(vertSlideLeftUp, telemetry, "vertSlideUp", ParameterManager.vertSlideUpStallCurrent);
-                vertSlideUp.setActionMode();
-            }
+            vertSlide = new SlideActionMotor(vertSlideUp, vertSlideDown, telemetry, "vertSlideUp", -1);
 
         } catch (Exception e) {
             RobotLog.e("VertSlideUp are not available");
         }
 
-        try {
-            MotorEx vertSlideRightDown = new MotorEx(hardwareMap, vertSlideDownName, Motor.GoBILDA.RPM_312);
-            vertSlideRightDown.stopAndResetEncoder();
-
-            //DON'T INVERT MOTORS AFTER HERE
-
-            if(manual){
-                vertSlideDown = new SlideActionMotor(vertSlideRightDown, telemetry, "vertSlideDown", -1);
-                vertSlideDown.setManualMode();
-            }
-            else{
-                vertSlideDown = new SlideActionMotor(vertSlideRightDown, telemetry, "vertSlideDown", ParameterManager.vertSlideDownStallCurrent);
-                vertSlideDown.setActionMode();
-            }
-        } catch (Exception e) {
-            RobotLog.e("VertSlideDown are not available");
-        }
-
-
         if (!mecanumDrive.available) {
             unavailableHardwares.add("MecanumDrive");
         }
-        if (vertSlideUp == null) {
-            unavailableHardwares.add("vertSlideUp");
-        }
-        if (vertSlideDown == null) {
-            unavailableHardwares.add("vertSlideDown");
+        if (vertSlide == null) {
+            unavailableHardwares.add("vertSlide");
         }
         if (intake1SpinServo == null) {
             unavailableHardwares.add("intake1SpinServo");
         }
 
-
         unavailableHardwares.addAll(servoList.stream().filter(servo -> !servo.available).map(ServoDevice::getDeviceName).collect(Collectors.toList()));
+    }
+
+    ActionEx createReportAction() {
+        return new ActionEx() {
+            @Override
+            public String getDeviceName() {
+                return "ReportAction";
+            }
+
+            @Override
+            public boolean run(@NonNull TelemetryPacket telemetryPacket) {
+                telemetry.addData("VerSlide Position", vertSlide.slideUpMotor.getCurrentPosition());
+                telemetry.addData("Claw Angle", clawServo.getAngle());
+
+                telemetry.update();
+                return true;
+            }
+        };
     }
 
 }
