@@ -107,13 +107,16 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     private boolean useFieldCentricMecanumDrive = true;
 
     private long nextReadPoseTime;
+    private double powerDecreaseFactor = 1.0;
 
     private final List<String> unavailableHardwares = new ArrayList<>();
+
 
     @SuppressLint("DefaultLocale")
     @Override
     public void runOpMode() throws InterruptedException {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
+
 
         // obtain a list of hubs
         List<LynxModule> hubs = hardwareMap.getAll(LynxModule.class);
@@ -160,15 +163,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             // updated based on gamepads
             if (mecanumDrive.available) {
                 if (gamepadEx1.wasJustPressed(GamepadKeys.Button.A)) {
-                    if (decreasePowerTrain) {
-                        move_XThrottle *= move_decreaseRatio;
-                        move_YThrottle *= move_decreaseRatio;
-                        move_RotateThrottle *= move_decreaseRatio;
-                    } else {
-                        move_XThrottle /= move_decreaseRatio;
-                        move_YThrottle /= move_decreaseRatio;
-                        move_RotateThrottle /= move_decreaseRatio;
-                    }
                     decreasePowerTrain = !decreasePowerTrain;
                 }
 
@@ -176,8 +170,8 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                     useFieldCentricMecanumDrive = !useFieldCentricMecanumDrive;
                 }
 
-                double y = -gamepad1.left_stick_y;
-                double x = -gamepad1.left_stick_x;
+                double y = gamepad1.left_stick_y;
+                double x = gamepad1.left_stick_x;
 
                 if (useFieldCentricMecanumDrive) {
                     mecanumDrive.pinpoint.update();
@@ -188,12 +182,12 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                     y = origX * Math.sin(botHeading) + origY * Math.cos(botHeading);
                     x = origX * Math.cos(botHeading) - origY * Math.sin(botHeading);
                 }
-
+                powerDecreaseFactor = decreasePowerTrain ? move_decreaseRatio : 1;
                 mecanumDrive.setDrivePowers(new PoseVelocity2d(
                         new Vector2d(
-                                y * move_XThrottle,
-                                x * move_YThrottle),
-                        -gamepad1.right_stick_x * move_RotateThrottle));
+                                y * move_XThrottle * powerDecreaseFactor,
+                                x * move_YThrottle * powerDecreaseFactor),
+                        -gamepad1.right_stick_x * move_RotateThrottle * powerDecreaseFactor));
 
             }
 
@@ -325,7 +319,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
                 nextReadPoseTime = currentTime + 200;
             }
             telemetry.addData("drive mode", useFieldCentricMecanumDrive ? "Field Centric" : "Robot Centric");
-            telemetry.addData("drive max power", move_XThrottle);
+            telemetry.addData("drive max power", move_XThrottle * powerDecreaseFactor);
             telemetry.addData("x", drive.pose.position.x);
             telemetry.addData("y", drive.pose.position.y);
             telemetry.addData("heading (deg)", Math.round(Math.toDegrees(drive.pose.heading.toDouble())));

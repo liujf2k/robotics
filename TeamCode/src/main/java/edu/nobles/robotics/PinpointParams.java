@@ -17,8 +17,8 @@ public class PinpointParams {
         backwards is a negative number.
          */
         // These units are mm
-        public double xOffset = -90d;
-        public double yOffset = -165d;
+        public double xOffset = 70d;
+        public double yOffset = 175d;
 
         /*
         Set the kind of pods used by your robot. If you're using goBILDA odometry pods, select either

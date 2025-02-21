@@ -12,10 +12,10 @@ public class DeviceNameList {
     public static String vertSlideDownName = "motorExp1";
     public static String horizontalSlide = "motorExp2";
 
-    public static String frontLeftName = "motor0";
-    public static String frontRightName = "motor2";
-    public static String backLeftName = "motor1";
-    public static String backRightName = "motor3";
+    public static String frontLeftName = "motor3";
+    public static String frontRightName = "motor1";
+    public static String backLeftName = "motor2";
+    public static String backRightName = "motor0";
 
     // Servos
     public static String clawName = "servo2";

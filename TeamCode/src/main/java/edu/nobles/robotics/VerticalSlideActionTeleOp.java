@@ -71,7 +71,7 @@ public class VerticalSlideActionTeleOp extends LinearOpMode {
             gamepadEx2.readButtons();
 
             if (manualMode) {
-                double power = Range.clip(-gamepad2.left_stick_y, -ANewActionTeleOpMode.vertSlide_maxPower, ANewActionTeleOpMode.vertSlide_maxPower);
+                double power = Range.clip(-gamepad2.left_stick_y, -ANewActionTeleOpMode.vertSlide_maxPower_up, ANewActionTeleOpMode.vertSlide_maxPower_up);
                 motorSlide0.slideUpMotor.set(power);
             }
 
