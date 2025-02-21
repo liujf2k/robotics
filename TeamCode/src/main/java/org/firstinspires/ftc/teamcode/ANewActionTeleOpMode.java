@@ -7,6 +7,8 @@ import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideUpName;
 
+import android.annotation.SuppressLint;
+
 import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
@@ -45,6 +47,7 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static double move_XThrottle = 0.8;
     public static double move_YThrottle = 0.8;
     public static double move_RotateThrottle = 0.05;
+    public static double move_decreaseRatio = 0.5;
 
     public static double intake1Flip_initDegree = 0;
     public static double intake1Flip_flatDegree = 355;
@@ -54,8 +57,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
     public static double claw1_openDegree = 0;
     public static double claw1_closeDegree = 30;
-    //public static double claw2_openDegree = 116;
-    //public static double claw2_closeDegree = 142;
 
     public static double intake1Spin_power = 0.8;
 
@@ -75,18 +76,12 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static int vertDown_targetUp = -5000;
     public static int vertDown_targetDown = -500;
 
-    public static double DownConstantPower = -0.00;
-
     //Vertical Slider's Position Controller
     public static double vertSlide_kP = 0.002;
     public static double vertSlide_positionTolerance = 20;   // allowed maximum error
     public static double vertSlide_minPower = 0.3;
     public static double vertSlide_maxPower = 1.0;
 
-    /**
-     * factor of retracter power / extender power when extending
-     */
-    public static double intakeSlide_extendFactor = 0.8;
     /**
      * factor of extender power / retracter power when retracting
      */
@@ -95,8 +90,6 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static double intakeSlide_joystickMaxPower = 0.5;
 
     private List<Action> runningActions = new ArrayList<>();
-
-    private boolean flipFlat = false;
 
     private MecanumDrive mecanumDrive;
     private ServoDevice intake1FlipServo;
@@ -113,11 +106,15 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     private GamepadEx gamepadEx1;
     private GamepadEx gamepadEx2;
 
+    private boolean decreasePowerTrain = true;
+    private boolean useFieldCentricMecanumDrive = true;
+
     private long nextReportTime;
 
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
+    @SuppressLint("DefaultLocale")
     @Override
     public void runOpMode() throws InterruptedException {
         telemetry = new MultipleTelemetry(telemetry, FtcDashboard.getInstance().getTelemetry());
@@ -166,11 +163,45 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
             // updated based on gamepads
             if (mecanumDrive.available) {
+                if (gamepadEx1.wasJustPressed(GamepadKeys.Button.A)) {
+                    if (decreasePowerTrain) {
+                        move_XThrottle *= move_decreaseRatio;
+                        move_YThrottle *= move_decreaseRatio;
+                        move_RotateThrottle *= move_decreaseRatio;
+                    } else {
+                        move_XThrottle /= move_decreaseRatio;
+                        move_YThrottle /= move_decreaseRatio;
+                        move_RotateThrottle /= move_decreaseRatio;
+                    }
+                    decreasePowerTrain = !decreasePowerTrain;
+                }
+
+                if (gamepadEx1.wasJustPressed(GamepadKeys.Button.BACK)) {
+                    useFieldCentricMecanumDrive = !useFieldCentricMecanumDrive;
+                }
+
+                double y = -gamepad1.left_stick_y;
+                double x = -gamepad1.left_stick_x;
+
+                if (useFieldCentricMecanumDrive) {
+                    mecanumDrive.pinpoint.update();
+                    double botHeading = mecanumDrive.pinpoint.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+  //                  telemetry.addData("botHeading", String.format("%.3f", botHeading));
+                    double origX=x;
+                    double origY=y;
+                    // Rotate the movement direction counter to the bot's rotation
+                    y = origX * Math.sin(botHeading) + origY * Math.cos(botHeading);
+                    x = origX * Math.cos(botHeading) - origY * Math.sin(botHeading);
+//                    telemetry.addData("origX, X", String.format("%.3f, %.3f", origX, x));
+//                    telemetry.addData("origY, Y", String.format("%.3f, %.3f", origY, y));
+                }
+
                 mecanumDrive.setDrivePowers(new PoseVelocity2d(
                         new Vector2d(
-                                -gamepad1.left_stick_y * move_XThrottle,
-                                -gamepad1.left_stick_x * move_YThrottle),
-                        -gamepad1.right_stick_x * move_RotateThrottle));
+                                y * move_XThrottle,
+                                x * move_YThrottle),
+                        - gamepad1.right_stick_x * move_RotateThrottle));
+
             }
 
             if (intake1SpinServo != null) {
@@ -293,8 +324,8 @@ public class ANewActionTeleOpMode extends LinearOpMode {
 
         telemetry.addData("Unavailable devices", String.join(", ", unavailableHardwares));
 
-        telemetry.addData("left_stick_y", gamepad1.left_stick_y);
-        telemetry.addData("left_stick_x", gamepad1.left_stick_x);
+//        telemetry.addData("left_stick_y", gamepad1.left_stick_y);
+//        telemetry.addData("left_stick_x", gamepad1.left_stick_x);
 
         if (drive.available) {
             if (currentTime > nextReportTime) {
@@ -303,6 +334,8 @@ public class ANewActionTeleOpMode extends LinearOpMode {
             telemetry.addData("x", drive.pose.position.x);
             telemetry.addData("y", drive.pose.position.y);
             telemetry.addData("heading (deg)", Math.round(Math.toDegrees(drive.pose.heading.toDouble())));
+            telemetry.addData("drive mode", useFieldCentricMecanumDrive?"Field Centric": "Robot Centric");
+            telemetry.addData("drive max power", move_XThrottle);
         }
 
         if (intake1SpinServo != null) {

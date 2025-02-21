@@ -8,22 +8,22 @@ import com.acmerobotics.dashboard.config.Config;
 public class DeviceNameList {
 
     // Motors
-    public static final String vertSlideUpName = "motorExp0";
-    public static final String vertSlideDownName = "motorExp1";
-    public static final String horizontalSlide = "motorExp2";
+    public static String vertSlideUpName = "motorExp0";
+    public static String vertSlideDownName = "motorExp1";
+    public static String horizontalSlide = "motorExp2";
 
-    public static final String frontLeftName = "motor3";
-    public static final String frontRightName = "motor1";
-    public static final String backLeftName = "motor2";
-    public static final String backRightName = "motor0";
+    public static String frontLeftName = "motor0";
+    public static String frontRightName = "motor2";
+    public static String backLeftName = "motor1";
+    public static String backRightName = "motor3";
 
     // Servos
-    public static final String clawName = "servo2";
-    public static final String intake1spinName = "servoExp0";
-    public static final String intake1FlipName = "servo0";
+    public static String clawName = "servo2";
+    public static String intake1spinName = "servoExp0";
+    public static String intake1FlipName = "servo0";
 
     // Sensor
-    public static final String color = "color";
-    public static final String touch = "touch";
+    public static String color = "color";
+    public static String touch = "touch";
 
 }

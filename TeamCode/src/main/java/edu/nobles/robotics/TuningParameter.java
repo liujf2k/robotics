@@ -70,8 +70,8 @@ public class TuningParameter extends MecanumDrive.Params {
         param.lateralVelGain = 0.0;
         param.headingVelGain = 0.0; // shared with turn
 
-        param.leftFrontDirection = REVERSE;
-        param.leftBackDirection = REVERSE;
+        param.rightFrontDirection = REVERSE;
+        param.rightBackDirection = REVERSE;
 
         return param;
     }

@@ -127,6 +127,8 @@ public final class MecanumDrive {
 
     public LazyImu lazyImu;
 
+    public GoBildaPinpointDriverRR pinpoint;
+
     public Localizer localizer;
     public Pose2d pose;
 
@@ -268,7 +270,7 @@ public final class MecanumDrive {
 
         if (TuningParameter.current.usePinpointDevice) {
             PinpointParams params = TuningParameter.current.pinpointParams;
-            GoBildaPinpointDriverRR pinpoint = hardwareMap.get(GoBildaPinpointDriverRR.class, params.pinpointDeviceName);
+            pinpoint = hardwareMap.get(GoBildaPinpointDriverRR.class, params.pinpointDeviceName);
 
             hardwareMap.put("par",
                     new PinpointDcMotorEx(pinpoint, false, leftFront.getController()));

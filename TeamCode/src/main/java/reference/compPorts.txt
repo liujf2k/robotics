@@ -37,6 +37,8 @@ Gamepad2 = start + B (note ports)
 
 ------  Controls  --- working
 mecanumDrive = gamepad1.left_stick_y, gamepad1.left_stick_x, gamepad1.right_stick_x (arm = front of robot)
+Decrease / Increase mecanumDrive power = gamepad1.A
+Switch between FieldCentric control and normal control = gamepad1.BACK
 
 intake1Spin drop off = gamepad1.LEFT_BUMPER, gamepad2.LEFT_BUMPER
 intake1Spin pick up = gamepad1.RIGHT_BUMPER, gamepad2.RIGHT_BUMPER
