@@ -59,8 +59,13 @@ public class DoubleAuto extends LinearOpMode {
     public static long extendTime = 1250;
     public static double extendPower = -0.75;
 
+    public static double startAngle = -90; //degrees
+
+    public static double spinWait = 1;
+
+
     //start pose
-    private Pose2d beginPose = new Pose2d(0, -63, Math.toRadians(-90));
+    private Pose2d beginPose = new Pose2d(0, -63, Math.toRadians(startAngle));
 
     private MecanumDrive mecanumDrive;
     private ServoDevice intake1FlipServo;
@@ -77,6 +82,8 @@ public class DoubleAuto extends LinearOpMode {
 
         initHardware();
 
+        Action resetPosTo WAll
+
         TrajectoryActionBuilder moveInitialTraj = mecanumDrive.actionBuilder(beginPose)
                 .strafeTo(new Vector2d(0, -43));
                 //Check for vertical slide extension
@@ -87,22 +94,31 @@ public class DoubleAuto extends LinearOpMode {
                 //Open claw
 
         TrajectoryActionBuilder movePickupTraj = moveToSubTraj.endTrajectory().fresh()
-                .strafeToSplineHeading(new Vector2d(47, -60), Math.toRadians(-90))
-                .strafeToSplineHeading(new Vector2d(47, -60), Math.toRadians(-90));
+                .strafeTo(new Vector2d(0, -43)) //get out of submersible
+                .strafeTo(new Vector2d(47, -43)) //line up with pickup
+                .turnTo(Math.toRadians(-startAngle)) //spin
+                .waitSeconds(spinWait)
 
-        //Wait
+                .strafeTo(new Vector2d(47, -70)); //pickup
+                //Wait
                 //Close claw
-        TrajectoryActionBuilder moveInital2Traj = moveToSubTraj.endTrajectory().fresh()
-                .strafeToSplineHeading(new Vector2d(0, -43), Math.toRadians(90));
+        TrajectoryActionBuilder moveInital2Traj = movePickupTraj.endTrajectory().fresh()
+                .strafeTo(new Vector2d(0, -37)) //staging
+                .turnTo(Math.toRadians(startAngle))
+                .waitSeconds(spinWait);
                 //Check for vertical slide extension
-        TrajectoryActionBuilder pushTraj = moveToSubTraj.endTrajectory().fresh()
+        TrajectoryActionBuilder moveToSub2Traj = moveInital2Traj.endTrajectory().fresh()
+                .strafeTo(new Vector2d(0, -34));
+                //Retract vertical slide, snapping piece onto chamber
+                //Open claw
+        TrajectoryActionBuilder pushTraj = moveToSub2Traj.endTrajectory().fresh()
                 .strafeTo(new Vector2d(36, -34))
                 .strafeTo(new Vector2d(36, -9))
-                .splineToConstantHeading(new Vector2d(46, -8), Math.toRadians(-90))
-                .splineTo(new Vector2d(46, -60), Math.toRadians(-90))
+                .splineToConstantHeading(new Vector2d(46, -8), Math.toRadians(startAngle))
+                .splineTo(new Vector2d(46, -60), Math.toRadians(startAngle))
                 .strafeTo(new Vector2d(46, -9))
-                .splineToConstantHeading(new Vector2d(58, -9), Math.toRadians(-90))
-                .splineTo(new Vector2d(58, -60), Math.toRadians(-90));
+                .splineToConstantHeading(new Vector2d(58, -9), Math.toRadians(startAngle))
+                .splineTo(new Vector2d(58, -60), Math.toRadians(startAngle));
 
                 /*
                 .strafeTo(new Vector2d(56, 0))
@@ -123,31 +139,41 @@ public class DoubleAuto extends LinearOpMode {
 
         if (isStopRequested()) return;
 
+        mecanumDrive.pinpoint.resetPosAndIMU();
+        // wait for pinpoint to finish calibrating
+        try {
+            Thread.sleep(300);
+        } catch (InterruptedException e) {
+            throw new RuntimeException(e);
+        }
+        mecanumDrive.pinpoint.setPosition(beginPose);
+
 
         Actions.runBlocking(
                 new ParallelAction(
                         new SequentialAction(
                                 new ParallelAction(
-                                        moveInitial
-                                        //vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos),
+                                        moveInitial,
+                                        vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos)
                                 ),
                                 horizontalExtender.runForTime(extendTime, extendPower),
                                 moveToSub,
-                                new SleepAction(1.0),
-                                //vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos),
+                                new SleepAction(0.5),
+                                vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos),
 
                                 //TODO: May need race action (new, need to merge) with timer to open claw even if motors stall
                                 clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree),
                                 new SleepAction(0.5),
                                 new ParallelAction(
-                                        //vertSlide.moveSlide(ParameterManager.wallUpPos),
+                                        vertSlide.moveSlide(ParameterManager.wallUpPos),
                                         movePickup
                                 ),
-                                new SleepAction(2.0),
+                                new SleepAction(1.0),
                                 clawServo.rotateNormal(ANewActionTeleOpMode.claw1_closeDegree),
                                 new SleepAction(0.5),
-                                //vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos),
+                                vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos),
                                 moveInital2,
+                                new SleepAction(2.0), // TODO: Delete
                                 moveToSub,
                                 new SleepAction(1.0),
                                 //vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos),
@@ -156,6 +182,7 @@ public class DoubleAuto extends LinearOpMode {
                                 clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree)
                                 //vertSlide.moveSlide(ParameterManager.wallUpPos)
                                 //push
+
                         ),
                         createReportAction()
                 )

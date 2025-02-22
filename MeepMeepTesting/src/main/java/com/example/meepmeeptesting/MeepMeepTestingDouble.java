@@ -13,25 +13,33 @@ public class MeepMeepTestingDouble {
 
         RoadRunnerBotEntity myBot = new DefaultBotBuilder(meepMeep)
                 // Set bot constraints: maxVel, maxAccel, maxAngVel, maxAngAccel, track width
-                .setConstraints(20, 10, Math.PI, Math.PI, 200)
+                .setConstraints(20, 10, Math.PI, Math.PI, 18)
                 .build();
 
-        myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(0, -63, Math.toRadians(90)))
+        myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(0, -63, Math.toRadians(-90)))
                 .strafeTo(new Vector2d(0, -43))
                 //Check for vertical slide extension
                 .strafeTo(new Vector2d(0, -34))
                 //Retract vertical slide, snapping piece onto chamber
                 //Open claw
-                .strafeToSplineHeading(new Vector2d(47, -60), Math.toRadians(-90))
+                .strafeTo(new Vector2d(0, -43)) //get out of submersible
+
+                .strafeTo(new Vector2d(47, -43)) //line up with pickup
+                .turnTo(Math.toRadians(90)) //spin
+
+                .strafeTo(new Vector2d(47, -60)) //pickup
                 //Wait
                 //Close claw
-                .strafeToSplineHeading(new Vector2d(0, -43), Math.toRadians(90))
+
+                .strafeTo(new Vector2d(0, -43)) //staging
+                .turnTo(Math.toRadians(-90))
                 //Check for vertical slide extension
-                .strafeTo(new Vector2d(0, -34))
+                .strafeTo(new Vector2d(0, -34)) //placement
                 //Retract vertical slide, snapping piece onto chamber
                 //Open claw
 
                 //All below = push
+
                 .strafeTo(new Vector2d(36, -34))
                 .strafeTo(new Vector2d(36, -9))
                 .splineToConstantHeading(new Vector2d(46, -8), Math.toRadians(-90))

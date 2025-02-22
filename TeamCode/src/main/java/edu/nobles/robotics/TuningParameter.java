@@ -45,7 +45,7 @@ public class TuningParameter extends MecanumDrive.Params {
         // 0.0019789560019118
         param.inPerTick = 1.0d / 25.4d / param.pinpointParams.encoderResolution;
         param.lateralInPerTick = 0.0014761677752195665;
-        param.trackWidthTicks = 1000;
+        param.trackWidthTicks = 7662.376540730656;
 
         // feedforward parameters (in tick units)
         param.kS = 1.6846230532091315;
@@ -53,13 +53,13 @@ public class TuningParameter extends MecanumDrive.Params {
         param.kA = 0.00001;
 
         // path profile parameters (in inches)
-        param.maxWheelVel = 20;\
+        param.maxWheelVel = 20;
         param.minProfileAccel = -6;
         param.maxProfileAccel = 10;
 
         // turn profile parameters (in radians)
-        param.maxAngVel = Math.PI; // shared with path
-        param.maxAngAccel = Math.PI;
+        param.maxAngVel = (Math.PI)/2; // shared with path
+        param.maxAngAccel = (Math.PI)/2;
 
         // path controller gains
         param.axialGain = 1.0;

@@ -18,7 +18,7 @@ public class PinpointParams {
          */
         // These units are mm
         public double xOffset = 70d;
-        public double yOffset = 175d;
+        public double yOffset = 185d;
 
         /*
         Set the kind of pods used by your robot. If you're using goBILDA odometry pods, select either
