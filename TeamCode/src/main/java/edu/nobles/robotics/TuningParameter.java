@@ -44,16 +44,16 @@ public class TuningParameter extends MecanumDrive.Params {
         // drive model parameters
         // 0.0019789560019118
         param.inPerTick = 1.0d / 25.4d / param.pinpointParams.encoderResolution;
-        param.lateralInPerTick = 0.0014138115299789616;
-        param.trackWidthTicks = 7556.7794153457235;
+        param.lateralInPerTick = 0.0014761677752195665;
+        param.trackWidthTicks = 1000;
 
         // feedforward parameters (in tick units)
-        param.kS = 1.2020325252548236;
-        param.kV = 0.00038385015189693154;
-        param.kA = 0.00005;
+        param.kS = 1.6846230532091315;
+        param.kV = 0.0003324211640767858;
+        param.kA = 0.00001;
 
         // path profile parameters (in inches)
-        param.maxWheelVel = 20;
+        param.maxWheelVel = 20;\
         param.minProfileAccel = -6;
         param.maxProfileAccel = 10;
 
@@ -62,9 +62,9 @@ public class TuningParameter extends MecanumDrive.Params {
         param.maxAngAccel = Math.PI;
 
         // path controller gains
-        param.axialGain = 3.0;
+        param.axialGain = 1.0;
         param.lateralGain = 1.0;
-        param.headingGain = 2.0; // shared with turn
+        param.headingGain = 1.0; // shared with turn
 
         param.axialVelGain = 0.0;
         param.lateralVelGain = 0.0;
@@ -76,52 +76,4 @@ public class TuningParameter extends MecanumDrive.Params {
         return param;
     }
 
-    private static TuningParameter setUpFirstTestingRobot() {
-        TuningParameter param = new TuningParameter();
-
-        param.DRIVE_CLASS = MecanumDrive.class;
-
-        param.usePinpointDevice = false;
-        param.pinpointParams = null;
-
-        // IMU orientation
-        // TODO: fill in these values based on
-        //   see https://ftc-docs.firstinspires.org/en/latest/programming_resources/imu/imu.html?highlight=imu#physical-hub-mounting
-        param.imuName = "imu";
-        param.logoFacingDirection = RevHubOrientationOnRobot.LogoFacingDirection.UP;
-        param.usbFacingDirection = RevHubOrientationOnRobot.UsbFacingDirection.RIGHT;
-
-        // drive model parameters
-        param.inPerTick = 0.0231696995344901;
-        param.lateralInPerTick = 0.0228513095084505;
-        param.trackWidthTicks = 922.6943228960521;
-
-        // feedforward parameters (in tick units)
-        param.kS = 0.7463453105505442;
-        param.kV = 0.004149425258238021;
-        param.kA = 0.00001;
-
-        // path profile parameters (in inches)
-        param.maxWheelVel = 10;
-        param.minProfileAccel = -6;
-        param.maxProfileAccel = 10;
-
-        // turn profile parameters (in radians)
-        param.maxAngVel = Math.PI; // shared with path
-        param.maxAngAccel = Math.PI;
-
-        // path controller gains
-        param.axialGain = 4.0;
-        param.lateralGain = 3.0;
-        param.headingGain = 2.0; // shared with turn
-
-        param.axialVelGain = 0.0;
-        param.lateralVelGain = 0.0;
-        param.headingVelGain = 0.1; // shared with turn
-
-        param.leftFrontDirection = REVERSE;
-        param.leftBackDirection = REVERSE;
-
-        return param;
-    }
 }

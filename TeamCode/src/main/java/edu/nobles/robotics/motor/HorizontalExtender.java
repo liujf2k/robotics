@@ -65,7 +65,7 @@ public class HorizontalExtender {
          * @param power      constant power
          */
         public HorizontalExtenderRunForTimeAction(long runForTime, double power) {
-            this.runForTime = runForTime;
+            this.runForTime = runForTime; //ms
             this.power = power;
         }
 
@@ -84,8 +84,10 @@ public class HorizontalExtender {
                 initialized = true;
             }
 
-            if (System.currentTimeMillis() > endTime)
+            if (System.currentTimeMillis() > endTime) {
+                setPower(0);
                 return false;
+            }
 
             return true;
         }

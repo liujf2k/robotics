@@ -52,13 +52,13 @@ public class ANewActionTeleOpMode extends LinearOpMode {
     public static double intake1Flip_initDegree = 0;
     public static double intake1Flip_flatDegree = 355;
 
-    public static long intake1Flip_m_cycleTime = 100;
-    public static double intake1Flip_m_rotateInSec = 60;
+    public static long intake1Flip_m_cycleTime = 20;
+    public static double intake1Flip_m_rotateInSec = 180;
 
     public static double intake1Spin_power = 0.8;
 
-    public static double claw1_openDegree = 0;
-    public static double claw1_closeDegree = 30;
+    public static double claw1_openDegree = 30;
+    public static double claw1_closeDegree = 0;
 
     public static float vertSlide_maxPower_up = 1f;
     public static float vertSlide_maxPower_down = 1f;

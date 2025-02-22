@@ -9,20 +9,38 @@ import com.noahbres.meepmeep.roadrunner.entity.RoadRunnerBotEntity;
 
 public class MeepMeepTestingDouble {
     public static void main(String[] args) {
-        MeepMeep meepMeep = new MeepMeep(800);
+        MeepMeep meepMeep = new MeepMeep(600);
 
         RoadRunnerBotEntity myBot = new DefaultBotBuilder(meepMeep)
                 // Set bot constraints: maxVel, maxAccel, maxAngVel, maxAngAccel, track width
-                .setConstraints(60, 60, Math.toRadians(180), Math.toRadians(180), 15)
+                .setConstraints(20, 10, Math.PI, Math.PI, 200)
                 .build();
 
         myBot.runAction(myBot.getDrive().actionBuilder(new Pose2d(0, -63, Math.toRadians(90)))
                 .strafeTo(new Vector2d(0, -43))
                 //Check for vertical slide extension
                 .strafeTo(new Vector2d(0, -34))
-                //Retract vertical slide, snapping piece onto
+                //Retract vertical slide, snapping piece onto chamber
+                //Open claw
                 .strafeToSplineHeading(new Vector2d(47, -60), Math.toRadians(-90))
-                .strafeToSplineHeading(new Vector2d(0, -34), Math.toRadians(90))
+                //Wait
+                //Close claw
+                .strafeToSplineHeading(new Vector2d(0, -43), Math.toRadians(90))
+                //Check for vertical slide extension
+                .strafeTo(new Vector2d(0, -34))
+                //Retract vertical slide, snapping piece onto chamber
+                //Open claw
+
+                //All below = push
+                .strafeTo(new Vector2d(36, -34))
+                .strafeTo(new Vector2d(36, -9))
+                .splineToConstantHeading(new Vector2d(46, -8), Math.toRadians(-90))
+                .splineTo(new Vector2d(46, -60), Math.toRadians(-90))
+                .strafeTo(new Vector2d(46, -9))
+                .splineToConstantHeading(new Vector2d(58, -9), Math.toRadians(-90))
+                .splineTo(new Vector2d(58, -60), Math.toRadians(-90))
+
+                /*
                 .strafeTo(new Vector2d(36, -34))
                 .strafeTo(new Vector2d(36, 0))
                 .strafeTo(new Vector2d(47, 0))
@@ -33,6 +51,8 @@ public class MeepMeepTestingDouble {
                 .strafeTo(new Vector2d(56, 0))
                 .strafeTo(new Vector2d(56, 0))
 
+
+                 */
                 .build());
 
                 /*

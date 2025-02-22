@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.auto;
 import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.intake1Flip_flatDegree;
 import static org.firstinspires.ftc.teamcode.ANewActionTeleOpMode.intake1Flip_initDegree;
 import static edu.nobles.robotics.parameters.DeviceNameList.clawName;
+import static edu.nobles.robotics.parameters.DeviceNameList.horizontalSlide;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1FlipName;
 import static edu.nobles.robotics.parameters.DeviceNameList.intake1spinName;
 import static edu.nobles.robotics.parameters.DeviceNameList.vertSlideDownName;
@@ -35,14 +36,16 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import edu.nobles.robotics.ActionEx;
+import edu.nobles.robotics.motor.HorizontalExtender;
+import edu.nobles.robotics.motor.MotorGroupEx;
 import edu.nobles.robotics.motor.SlideActionMotor;
 import edu.nobles.robotics.parameters.ParameterManager;
 import edu.nobles.robotics.servo.ServoDevice;
 
 
 @Config
-@Autonomous(name = "FinalAuto", group = "Autonomous")
-public class FinalAuto extends LinearOpMode {
+@Autonomous(name = "DoubleAuto", group = "Autonomous")
+public class DoubleAuto extends LinearOpMode {
     public boolean manual = false; //CHANGE IN AUTO
 
     public static double startX = 36;
@@ -52,8 +55,12 @@ public class FinalAuto extends LinearOpMode {
     public static double firstX = -90;
     public static double targetY = -90;
 
+
+    public static long extendTime = 1250;
+    public static double extendPower = -0.75;
+
     //start pose
-    private Pose2d beginPose = new Pose2d(14, -63, Math.toRadians(-90));
+    private Pose2d beginPose = new Pose2d(0, -63, Math.toRadians(-90));
 
     private MecanumDrive mecanumDrive;
     private ServoDevice intake1FlipServo;
@@ -61,8 +68,7 @@ public class FinalAuto extends LinearOpMode {
     private CRServo intake1SpinServo;
     private SlideActionMotor vertSlide;
     private boolean vertSlideAlreadyStopped;
-
-    private SlideActionMotor horizontalExtender;
+    private HorizontalExtender horizontalExtender;
 
     private final List<String> unavailableHardwares = new ArrayList<>();
 
@@ -72,37 +78,46 @@ public class FinalAuto extends LinearOpMode {
         initHardware();
 
         TrajectoryActionBuilder moveInitialTraj = mecanumDrive.actionBuilder(beginPose)
-                .strafeTo(new Vector2d(0, -43))
+                .strafeTo(new Vector2d(0, -43));
                 //Check for vertical slide extension
-                .strafeTo(new Vector2d(0, -34));
 
         TrajectoryActionBuilder moveToSubTraj = moveInitialTraj.endTrajectory().fresh()
                 .strafeTo(new Vector2d(0, -34));
+                //Retract vertical slide, snapping piece onto chamber
+                //Open claw
 
+        TrajectoryActionBuilder movePickupTraj = moveToSubTraj.endTrajectory().fresh()
+                .strafeToSplineHeading(new Vector2d(47, -60), Math.toRadians(-90))
+                .strafeToSplineHeading(new Vector2d(47, -60), Math.toRadians(-90));
+
+        //Wait
+                //Close claw
+        TrajectoryActionBuilder moveInital2Traj = moveToSubTraj.endTrajectory().fresh()
+                .strafeToSplineHeading(new Vector2d(0, -43), Math.toRadians(90));
+                //Check for vertical slide extension
         TrajectoryActionBuilder pushTraj = moveToSubTraj.endTrajectory().fresh()
                 .strafeTo(new Vector2d(36, -34))
-                .strafeTo(new Vector2d(36, 0))
-                .strafeTo(new Vector2d(47, 0))
-                .strafeTo(new Vector2d(47, -60)) //Drops off in observation zone
-                .strafeTo(new Vector2d(47, 0))
-                .strafeTo(new Vector2d(56, 0))
-                .strafeTo(new Vector2d(56, -60));
+                .strafeTo(new Vector2d(36, -9))
+                .splineToConstantHeading(new Vector2d(46, -8), Math.toRadians(-90))
+                .splineTo(new Vector2d(46, -60), Math.toRadians(-90))
+                .strafeTo(new Vector2d(46, -9))
+                .splineToConstantHeading(new Vector2d(58, -9), Math.toRadians(-90))
+                .splineTo(new Vector2d(58, -60), Math.toRadians(-90));
 
                 /*
                 .strafeTo(new Vector2d(56, 0))
                 .strafeTo(new Vector2d(65, 0))
                 .strafeTo(new Vector2d(65, -60));
-
                  */
 
         Action moveInitial = moveInitialTraj.build();
         Action moveToSub = moveToSubTraj.build();
+        Action movePickup = movePickupTraj.build();
+        Action moveInital2 = moveInital2Traj.build();
+
+
         Action push = pushTraj.build();
 
-        // actions that need to happen on init; for instance, a claw tightening.
-        // INSERT HERE
-
-        clawServo.rotateNormal(ANewActionTeleOpMode.claw1_closeDegree);
 
         waitForStart();
 
@@ -113,21 +128,33 @@ public class FinalAuto extends LinearOpMode {
                 new ParallelAction(
                         new SequentialAction(
                                 new ParallelAction(
-                                        //moveInitial,
-                                        vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos)
+                                        moveInitial
+                                        //vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos),
                                 ),
-                                //moveToSub,
+                                horizontalExtender.runForTime(extendTime, extendPower),
+                                moveToSub,
                                 new SleepAction(1.0),
-                                new ParallelAction(
-                                        vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos)
-                                ),
+                                //vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos),
 
                                 //TODO: May need race action (new, need to merge) with timer to open claw even if motors stall
                                 clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree),
-                                new SleepAction(1.0),
+                                new SleepAction(0.5),
                                 new ParallelAction(
-                                        vertSlide.moveSlide(ParameterManager.wallUpPos)
-                                )//,
+                                        //vertSlide.moveSlide(ParameterManager.wallUpPos),
+                                        movePickup
+                                ),
+                                new SleepAction(2.0),
+                                clawServo.rotateNormal(ANewActionTeleOpMode.claw1_closeDegree),
+                                new SleepAction(0.5),
+                                //vertSlide.moveSlide(ParameterManager.highChamberExtendUpPos),
+                                moveInital2,
+                                moveToSub,
+                                new SleepAction(1.0),
+                                //vertSlide.moveSlide(ParameterManager.highChamberRetractUpPos),
+
+                                //TODO: May need race action (new, need to merge) with timer to open claw even if motors stall
+                                clawServo.rotateNormal(ANewActionTeleOpMode.claw1_openDegree)
+                                //vertSlide.moveSlide(ParameterManager.wallUpPos)
                                 //push
                         ),
                         createReportAction()
@@ -136,16 +163,18 @@ public class FinalAuto extends LinearOpMode {
     }
 
     private void initHardware() {
+        mecanumDrive = new MecanumDrive(hardwareMap, beginPose);
+
         List<ServoDevice> servoList = new ArrayList<>();
 
-        mecanumDrive = new MecanumDrive(hardwareMap, new Pose2d(0, 0, 0));
-
-        intake1FlipServo = new ServoDevice(intake1FlipName, hardwareMap, telemetry);
+        intake1FlipServo = new ServoDevice(intake1FlipName, hardwareMap, telemetry, Math.max(intake1Flip_initDegree, intake1Flip_flatDegree));
+        //intake1FlipServo.servo.setInverted(true);
         intake1FlipServo.setPracticalAngles(intake1Flip_initDegree, intake1Flip_flatDegree);
         servoList.add(intake1FlipServo);
 
         clawServo = new ServoDevice(clawName, hardwareMap, telemetry, 255);
         servoList.add(clawServo);
+
 
         try {
             intake1SpinServo = new CRServo(hardwareMap, intake1spinName);
@@ -164,6 +193,18 @@ public class FinalAuto extends LinearOpMode {
             RobotLog.e("VertSlideUp are not available");
         }
 
+        try {
+            MotorEx horizontalExtenderMotor = new MotorEx(hardwareMap, horizontalSlide, Motor.GoBILDA.RPM_312);
+            horizontalExtenderMotor.stopAndResetEncoder();
+
+            //DON'T INVERT MOTORS AFTER HERE
+            MotorGroupEx horizontalExtenderGroup = new MotorGroupEx(horizontalExtenderMotor);
+
+            horizontalExtender = new HorizontalExtender(horizontalExtenderGroup, telemetry, "horizontalExtender");
+        } catch (Exception e) {
+            RobotLog.e("horizontalExtender are not available");
+        }
+
         if (!mecanumDrive.available) {
             unavailableHardwares.add("MecanumDrive");
         }
@@ -175,6 +216,14 @@ public class FinalAuto extends LinearOpMode {
         }
 
         unavailableHardwares.addAll(servoList.stream().filter(servo -> !servo.available).map(ServoDevice::getDeviceName).collect(Collectors.toList()));
+        // actions that need to happen on init; for instance, a claw tightening.
+        // INSERT HERE
+        Actions.runBlocking(
+                new ParallelAction(
+                        clawServo.rotateNormal(ANewActionTeleOpMode.claw1_closeDegree),
+                        intake1FlipServo.rotateNormal(intake1Flip_flatDegree)
+                )
+        );
     }
 
     ActionEx createReportAction() {
