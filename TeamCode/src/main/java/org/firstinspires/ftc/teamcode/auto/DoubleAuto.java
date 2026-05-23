@@ -82,7 +82,7 @@ public class DoubleAuto extends LinearOpMode {
 
         initHardware();
 
-        Action resetPosTo WAll
+        //Action resetPosTo WAll
 
         TrajectoryActionBuilder moveInitialTraj = mecanumDrive.actionBuilder(beginPose)
                 .strafeTo(new Vector2d(0, -43));
